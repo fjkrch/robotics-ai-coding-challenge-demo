@@ -8,7 +8,7 @@ I led the development of the competition platform for the [Robot Coding Competit
 
 ## The Street routine
 
-[Watch the physical G1 first, then the simulation](https://fjkrch.github.io/robotics-ai-coding-challenge-demo/docs/demos/?v=2)
+[Watch the physical G1 first, then the simulation and evaluation](https://fjkrch.github.io/robotics-ai-coding-challenge-demo/docs/demos/?v=3)
 
 ![The original dancer, a MuJoCo simulation and a physical Unitree G1 performing the Street routine side by side](docs/demos/street-preview.gif)
 
@@ -16,7 +16,15 @@ I led the development of the competition platform for the [Robot Coding Competit
 
 Watch the hands and the weight shift as the dancer steps sideways. The center panel shows the simulated controller. The right panel shows a physical G1 with an overhead safety tether. The preview aligns the dance segments by skipping the simulation's four-second lead-in.
 
-For offline playback, download the repository ZIP, extract it and open [the local video player](docs/demos/index.html). It loops through both films with sound off. You can turn the music on for the physical G1 clip. Press Play if your browser pauses autoplay.
+For offline playback, download the repository ZIP, extract it and open [the local video player](docs/demos/index.html). It loops through all three films with sound off. You can turn the music on for the physical G1 clip. Press Play if your browser pauses autoplay.
+
+## One controller in six environments
+
+[Watch the scored replay](https://fjkrch.github.io/robotics-ai-coding-challenge-demo/docs/demos/?v=3#evaluation) · [MP4 · 26.4 s](docs/demos/street-evaluation.mp4)
+
+Each run starts from the same standing pose. Compare flat ground with two rough surfaces, pushes, sensor bias and delay. Yellow arrows show the direction of a push. A fall freezes the points earned. The table separates motion, continuity, torso alignment, foot contact and slip.
+
+This anonymized Round 1 replay shows one of four starting poses. The six-run mean applies only to this pose. The full evaluation covered 24 runs.
 
 ## What I built
 
