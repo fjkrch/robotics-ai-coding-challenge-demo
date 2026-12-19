@@ -8,9 +8,11 @@ I led the development of the competition platform for the [Robot Coding Competit
 
 ## The Street routine
 
+[Watch the physical G1 first, then the simulation](https://fjkrch.github.io/robotics-ai-coding-challenge-demo/docs/demos/?v=2)
+
 ![The original dancer, a MuJoCo simulation and a physical Unitree G1 performing the Street routine side by side](docs/demos/street-preview.gif)
 
-[Watch the simulation · 22.4 s](docs/demos/street-simulation.mp4) &nbsp; / &nbsp; [Watch the physical G1 · 14.4 s](docs/demos/street-real-g1.mp4)
+[Physical G1 · 14.4 s](docs/demos/street-real-g1.mp4) &nbsp; / &nbsp; [Simulation · 22.4 s](docs/demos/street-simulation.mp4)
 
 Watch the hands and the weight shift as the dancer steps sideways. The center panel shows the simulated controller. The right panel shows a physical G1 with an overhead safety tether. The preview aligns the dance segments by skipping the simulation's four-second lead-in.
 
