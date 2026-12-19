@@ -1,0 +1,48 @@
+# Robotics AI Coding Challenge
+
+**Chayanin Chamachot, Technical Lead**
+
+November–December 2026 · Bangkok, Thailand
+
+I led the development of the competition platform for the [Robot Coding Competition @ Bangkok 2026](https://www.media.mit.edu/events/dancing-robot/), organized by **MIT Media Lab and Bangkok Bank**. Ten teams submitted controllers for a 23-degree-of-freedom Unitree G1 humanoid. Four teams advanced to the second round. Two performed in the live final.
+
+## The Street routine
+
+![The original dancer, a MuJoCo simulation and a physical Unitree G1 performing the Street routine side by side](docs/demos/street-preview.gif)
+
+[Watch the simulation · 22.4 s](docs/demos/street-simulation.mp4) &nbsp; / &nbsp; [Watch the physical G1 · 14.4 s](docs/demos/street-real-g1.mp4)
+
+Watch the hands and the weight shift as the dancer steps sideways. The center panel shows the simulated controller. The right panel shows a physical G1 with an overhead safety tether. The preview aligns the dance segments by skipping the simulation's four-second lead-in.
+
+For offline playback, download the repository ZIP, extract it and open [the local video player](docs/demos/index.html). It loops through both films with sound off. You can turn the music on for the physical G1 clip. Press Play if your browser pauses autoplay.
+
+## What I built
+
+- **Competition portal.** Teams uploaded ONNX policies, checked a receipt for each submission and selected an entry for judging. The portal ran on AWS EC2 with a Python and Flask application and a SQLite ledger.
+- **Motion evaluation.** I used MuJoCo to compare the robot with a reference motion. The evaluator measured joint tracking, torso tilt, continuity, foot contact and slip. A policy could keep its balance and still lose points for missing a step.
+- **Physical testing.** In the final round, each policy faced four starting poses across six environments. The safety screen required at least 18 completed trials out of 24 and organizer approval. The two eligible teams with the highest technical scores advanced to the live performance.
+
+## From motion to judging
+
+```mermaid
+flowchart TD
+    A[Human motion] --> B[GVHMR pose estimation]
+    B --> C[GMR retargeting to the G1]
+    C --> D[Reference motion]
+    D --> E[Team training and practice]
+    E --> F[ONNX submission and receipt]
+    F --> G[Isolated MuJoCo evaluation]
+    D --> G
+    G --> H[Technical score out of 100]
+    G --> I[Private safety review]
+    I --> J[Top two eligible teams by technical score]
+    H --> J
+    J --> K[Live performance on the G1]
+    K --> L[Artistry score out of 15]
+    L --> M[Final result out of 115]
+    H --> M
+```
+
+## How I checked the system
+
+The same 44 regression tests passed on Windows and Linux. A separate exercise ran 72 simulated trials with generated models to check scoring, early stops and video export. The tests also covered invalid models, receipt integrity, permission boundaries and recovery from a database backup. These checks measure the platform's behavior. They do not establish that a controller is safe to run on a robot.

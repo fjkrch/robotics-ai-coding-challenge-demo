@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' file:">
+<title>Street | Robotics AI Coding Challenge</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#08141f;color:#f6f9fb;font:16px/1.5 system-ui,sans-serif}
+main{width:min(1100px,94%);margin:3vh auto}
+small{color:#6ce9cd;text-transform:uppercase;font-weight:700;letter-spacing:.09em}
+h1{font-size:clamp(1.65rem,4vw,2.7rem);line-height:1.12;margin:.4em 0}
+p{color:#bed0dd;max-width:80ch}
+nav{display:flex;flex-wrap:wrap;gap:.75em;margin:1.15em 0}
+button{background:transparent;padding:.65em 1em;color:#f6f9fb;border:1px solid #648394;border-radius:.4em;font:inherit;cursor:pointer}
+button[aria-pressed="true"]{background:#75ebce;color:#08141f;border-color:#75ebce;font-weight:700}
+video{display:block;width:100%;max-height:65vh;background:#02090e;border-radius:.4em}
+a{color:#75ebce}footer{border-top:1px solid #345064;padding:1rem 0;font-size:.9em}
+</style>
+</head>
+<body>
+<main>
+<small>Robotics AI Coding Challenge &nbsp; / &nbsp; Round 1</small>
+<h1>From the dancer to the Unitree G1</h1>
+<p>Watch the Street routine in simulation and on the physical robot. Both films include the original dancer and the motion reference.</p>
+<nav aria-label="Choose a film">
+<button type="button" aria-pressed="true">01 &nbsp; Simulation &nbsp; 22.4 s</button>
+<button type="button" aria-pressed="false">02 &nbsp; Physical G1 &nbsp; 14.4 s</button>
+</nav>
+<video controls muted playsinline preload="auto" aria-label="Street dance comparison" src="street-simulation.mp4"></video>
+<p role="status" aria-live="polite"></p>
+<footer>MIT Media Lab and Bangkok Bank &nbsp; / &nbsp; Bangkok, December 2026 &nbsp; / &nbsp; <a href="street-simulation.mp4">Simulation MP4</a> &nbsp; <a href="street-real-g1.mp4">Physical G1 MP4</a></footer>
+</main>
+<script>
+const player=document.querySelector("video");
+const items=[...document.querySelectorAll("button")];
+const films=["street-simulation.mp4","street-real-g1.mp4"];
+const copy=["The model starts standing. The reference dance begins four seconds into the simulation.","The right panel shows the physical G1 during a supported test. The overhead tether is visible."];
+const statusLine=document.querySelector('[role="status"]');
+const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let current=0;
+function choose(index,play){
+  current=index;
+  items.forEach((item,i)=>item.setAttribute("aria-pressed",String(i===index)));
+  statusLine.textContent=copy[index];
+  if(player.getAttribute("src")!==films[index])player.src=films[index];
+  if(play) player.play().catch(()=>{if(index===current)statusLine.textContent=copy[index]+" Press Play to start."});
+}
+items.forEach((item,i)=>item.addEventListener("click",()=>choose(i,true)));
+player.addEventListener("ended",()=>{if(!reduced)choose(1-current,true)});
+player.muted=true;
+choose(0,!reduced);
+</script>
+</body>
+</html>
