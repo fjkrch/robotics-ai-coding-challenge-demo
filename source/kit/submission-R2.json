@@ -1,0 +1,40 @@
+{
+  "slots": [
+    {
+      "extensions": [
+        ".zip",
+        ".py",
+        ".txt",
+        ".ipynb",
+        ".tar.gz"
+      ],
+      "help": "Submit one source file or archive for organizer review. Maximum 16 MiB in this trial.",
+      "id": "source",
+      "label": "Source Code",
+      "limit": 16777216,
+      "required": true
+    },
+    {
+      "extensions": [
+        ".onnx"
+      ],
+      "help": "Submit one ONNX with 80 inputs including the round clock and 23 raw actions (opset 18). Maximum 100 MB in this trial.",
+      "id": "policy",
+      "label": "ONNX Policy",
+      "limit": 100000000,
+      "required": true
+    },
+    {
+      "extensions": [
+        ".pdf"
+      ],
+      "help": "Required for each Round 2 submission. One PDF up to 3 MiB (3,145,728 bytes). Exclude credentials and private keys.",
+      "id": "report",
+      "label": "Technical Report (PDF)",
+      "limit": 3145728,
+      "required": true
+    }
+  ],
+  "staging": true,
+  "version": "temple-24-v1"
+}

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src 'self' file:; media-src 'self' file:; base-uri 'none'; form-action 'none'">
+  <title>G1 evaluation portal | Robotics AI Coding Challenge</title>
+  <link rel="stylesheet" href="portal.css">
+  <script defer src="scoring.js"></script>
+  <script defer src="fixtures.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="wrap nav">
+  <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 17h5l5-12 7 22 5-13h6" stroke="#74f1cb" stroke-width="3" stroke-linejoin="round" fill="none"/></svg>Robotics AI Coding Challenge</div>
+  <nav><a href="#footage">G1 footage</a><a href="https://github.com/fjkrch/robotics-ai-coding-challenge-demo/tree/main/source">Competition code ↗</a></nav>
+</div></header>
+<main class="wrap">
+  <div class="intro">
+    <div><div class="kicker">UNITREE G1 &nbsp; / &nbsp; THAI DANCE</div>
+      <h1>Controller evaluation</h1>
+      <p>Portal mockup with fictional teams and scores. Select a run to see how it earned its points.</p>
+    </div>
+    <button id="export" type="button" class="primary"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M10 1v12m-5-5 5 5 5-5M2 13v5h16v-5"/></svg>Export CSV</button>
+  </div>
+  <noscript>This example requires JavaScript. The recorded demos are available <a href="../demos/">here</a>.</noscript>
+  <section class="summary card" aria-label="Controller summary">
+    <label for="team">Sample team<select id="team"></select></label>
+    <div><span>Mean score</span><strong id="mean"></strong> <small>/ 100</small></div>
+    <div><span>Completed</span><strong id="done"></strong> <small>/ 24</small></div>
+    <div><span>Early stops</span><strong id="stops"></strong></div>
+    <div class="rule"><span>18-run threshold</span><strong id="gate"></strong></div>
+  </section>
+  <div class="workspace">
+    <section class="card matrix">
+      <h2>Trial scores</h2>
+      <p>Six environments, four starting poses</p>
+      <table aria-label="Scores out of 100 by environment and starting pose">
+        <thead><tr id="columns"><th scope="col">Environment</th></tr></thead>
+        <tbody id="grid"></tbody>
+      </table>
+      <div class="legend"><span>Lower</span><i class="q1"></i><i class="q2"></i><i class="q3"></i><i class="q4"></i><span>Higher</span><span class="stop">× &nbsp;Early stop</span></div>
+    </section>
+    <section class="card breakdown" aria-live="polite" aria-atomic="true">
+      <div class="kicker" id="run"></div>
+      <h2 id="selection"></h2>
+      <div class="score"><strong id="score"></strong><small>/ 100</small><span id="finish"></span></div>
+      <div id="parts"></div>
+    </section>
+  </div>
+  <details class="card method">
+    <summary>How does the sample scoring work?</summary>
+    <p>The demo applies the practice rubric to fictional measurements. For each error, points fall linearly between the two limits. Only the completed portion earns points. The overall score averages all 24 trials, including early stops. Rounding only affects the display.</p>
+    <ul id="limits"></ul>
+    <p>This simplified example assumes constant errors and support during the completed portion. The <a href="https://github.com/fjkrch/robotics-ai-coding-challenge-demo/blob/main/source/kit/runner-R1.py">original practice runner</a> evaluates individual frames. Completing 18 trials was one competition requirement. The mock portal cannot approve a controller for hardware.</p>
+  </details>
+  <section class="card footage" id="footage">
+    <div class="kicker">PROJECT RECORDINGS</div>
+    <h2>From dancer to robot</h2>
+    <p>These recordings of the Street routine are separate from the fictional scores above.</p>
+    <div class="switches" aria-label="Choose a recording" role="group">
+      <button type="button" aria-pressed="true" data-film="real-g1">Physical G1</button>
+      <button type="button" aria-pressed="false" data-film="simulation">Simulation</button>
+      <button type="button" aria-pressed="false" data-film="evaluation">Scored replay</button>
+    </div>
+    <video src="../demos/street-real-g1.mp4" poster="g1.jpg" controls muted playsinline preload="metadata" aria-label="Physical G1"></video>
+    <p id="caption">Compare the dancer, the retargeted reference and the tethered G1 as the robot shifts its weight.</p>
+  </section>
+  <footer>Chayanin Chamachot &nbsp; / &nbsp; Technical lead <a href="https://github.com/fjkrch/robotics-ai-coding-challenge-demo/tree/main/docs/portal">Mockup source ↗</a></footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} · Humanoid Dance Portal</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/ui.js" defer></script>
+</head>
+<body>
+{% macro badge(text, kind='neutral') -%}
+  <span class="tag {{ kind }}">{{ text }}</span>
+{%- endmacro %}
+{% macro status(entry) -%}
+{% if entry.round=='R2' and g.u.role=='contestant' and entry.state=='scored' %}{{ badge('Processed','neutral') }}{% else %}  {{ badge(statuses[entry.state][0], statuses[entry.state][1]) }}{% endif %}
+{%- endmacro %}
+{% macro tabs(path) -%}
+  <nav class="tabs" aria-label="Competition rounds">
+{% for id, round in rounds.items() %}
+    <a class="{{ 'on' if id == r else '' }}" href="{{ path }}?r={{ id }}"{% if id == r %} aria-current="page"{% endif %}>{{ round.name }} · {{ round.clip }}</a>
+    {% endfor %}
+  </nav>
+{%- endmacro %}
+{% macro stamp() -%}<input type="hidden" name="csrf" value="{{ csrf() }}">{%- endmacro %}
+{% macro op(action, label, id=None) -%}
+  <form method="post" action="/ops/{{ action }}?r={{ r }}">
+    {{ stamp() }}{% if id %}<input type="hidden" name="id" value="{{ id }}">{% endif %}
+    <button class="secondary">{{ label }}</button>
+  </form>
+{%- endmacro %}
+<a class="skip" href="#main">Skip to main content</a>
+<header class="top">
+  <a href="/" class="brand"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>Humanoid Dance Portal</a>
+  <div class="userbar">
+    {{ badge('Round 2 · Temple' if r=='R2' else 'Simulation Trial', 'stage') }}
+    {% if g.u %}
+      <span class="identity">{{ team or ('OPS' if g.u.role == 'organizer' else 'JDG') }}</span>
+      <span class="role">{{ g.u.role|capitalize }}</span>
+      <form method="post" action="/logout">{{ stamp() }}<button class="logout">Sign out</button></form>
+    {% endif %}
+  </div>
+</header>
+{% if g.u %}
+<div class="shell">
+  <aside class="rail">
+    <button id="nav-toggle" aria-controls="navigation" aria-expanded="false" class="secondary">Menu</button>
+    <nav id="navigation" aria-label="Main navigation">
+      <div class="rail-label">{{ g.u.role|capitalize }} Menu</div>
+      {% if g.u.role == 'contestant' %}
+        {% set links = [('home','/','Overview'),('manual',url_for('contestant_manual'),'Contestant Manual'),('kit','/kit','Challenge and Starter Kit'),('submit','/submit','Submit an Entry'),('history','/history','Submissions and Results'),('leader','/leaderboard','Leaderboard'),('rules','/rules','Rules and Announcements')] %}
+      {% elif g.u.role == 'organizer' %}
+        {% set links = [('settings','/settings','Round and Team Settings'),('admin','/admin','Evaluation Queue'),('review','/admin','Review Results'),('publish','/admin','Publish Results'),('incidents','/admin','Incident Log'),('leader','/leaderboard','Leaderboard'),('rules','/rules','Rules and Announcements')] %}
+      {% else %}
+        {% set links = [('judge','/judge','Final Round Evidence'),('rules','/rules','Rules and Announcements')] %}
+      {% endif %}
+{% for id, path, label in links %}{% if r=='R2' and id=='publish' %}{% set label='Private Review' %}{% endif %}
+        {% set current = id == view or (view == 'result' and id == 'history' and g.u.role == 'contestant') %}
+        <a class="{{ 'active' if current else '' }}" {% if current %}aria-current="page" {% endif %}href="{{ path }}?r={{ r }}{% if id in ['review','publish','incidents'] %}&amp;refresh={{ nav_id }}#{{ id }}{% endif %}">{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <div class="rail-foot">{{ 'Organizer Access' if g.u.role == 'organizer' else rounds[r].name ~ ' · ICT' }}</div>
+  </aside>
+{% endif %}
+<main id="main" class="{{ ('manual-main' if view == 'manual' else 'handoff-main' if view == 'handoff' else 'login-main') if not g.u else '' }}">
+  {% for message in get_flashed_messages() %}
+    <div class="callout good" role="status">{{ message }}</div>
+  {% endfor %}
+  <section class="page-head">
+    <div>
+      {% if g.u and view not in ['leader','admin','manual'] %}
+        <div class="eyebrow">{{ rounds[r].name }}{% if team %} · Team {{ team }}{% endif %}</div>
+      {% endif %}
+      <h1>{{ title }}</h1>
+      {% if view == 'admin' %}<p>{{ rounds[r].name }} · {{ 'Submissions open' if opened else 'Submissions unavailable' }}</p>{% endif %}
+      {% if view == 'leader' and r=='R1' %}<p>Rankings are based on each team's selected entry after the round closes.</p>{% endif %}
+    </div>
+    {% if g.u and view != 'manual' %}
+    <div class="head-time">
+{% if r=='R1' %}      {% if view == 'admin' %}{{ badge('Published' if conf.published else 'Awaiting publication', 'good' if conf.published else 'warn') }}{% endif %}{% elif view=='admin' %}{{ badge('Private review') }}{% endif %}
+      <div>{{ ict(clock) }}</div>
+      {% if view == 'result' %}
+      <div class="badges">
+        {% if selection_excluded %}{{ badge('Excluded from ranking', 'bad') }}{% elif selected and item.state=='rejected' %}{{ badge('Invalid selection', 'bad') }}{% elif selected %}{{ badge('Selected for Judging', 'blue') }}{% endif %}
+        {{ status(item) }}
+        {% if evidence_released %}{{ badge('Evidence Released', 'good') }}{% endif %}
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </section>
+
+  {% if view in ['home','submit','history'] %}{% include 'contestant.html' %}
+  {% elif view in ['result','leader'] %}{% include 'results.html' %}
+  {% elif view in ['admin','settings','judge'] %}{% include 'staff.html' %}
+  {% elif view == 'handoff' %}{% include 'handoff.html' %}
+  {% elif view == 'manual' %}{% include 'manual.html' %}
+  {% elif view == 'login' %}
+    <section class="card login-card">
+      <div class="eyebrow">Humanoid Robot Dance Challenge</div>
+      <p>G1 EDU · Street and Temple · 23 degrees of freedom</p>
+      {% if config.PREVIEW_CODE %}<p class="muted">Session {{ config.PREVIEW_CODE }} · Closes {{ config.PREVIEW_CLOSE }}</p>{% endif %}
+      <p>Use the account provided by the organizers.</p>
+      {% if error %}<div class="callout bad" role="alert">{{ error }}</div>{% endif %}
+      <form method="post" class="stack">
+        {{ stamp() }}
+        <label>Username<input name="username" required autocomplete="username"></label>
+        <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+        <button class="primary">Sign in</button>
+      </form>
+      {% if config.get('PUBLIC_LOGIN_ONLY') %}
+      <p class="muted">Sign in to open the contestant manual.</p>
+      {% else %}
+      <p><a href="{{ url_for('contestant_manual') }}">Open the step-by-step contestant manual</a></p>
+      {% endif %}
+    </section>
+  {% elif view == 'kit' %}
+    {{ tabs('/kit') }}
+    {% if r == 'R2' and not round_available %}<p class="callout warn"><strong>Round 2 is locked.</strong> {% if eligible_team %}The Temple kit and submissions open on 16 December 2026 at 17:00 ICT.{% else %}The final round is available to advancing teams only.{% endif %}</p>{% endif %}
+    <div class="grid two">
+      <section class="card accent">
+        <h2>Starter Kit</h2>
+        {% if r=='R1' %}<p>On your team VM, open <code>~/humanoid-dance-bootstrap/kit</code>. The Street evaluator is already installed.</p>{% else %}<p>The Temple kit is installed at <code>/opt/g1-round2/kit</code> on finalist VMs. Use <code>reference-R2.json</code> and write results outside this read-only folder.</p>{% endif %}
+        <p>The kit includes the 23-actuator G1 model, the interface, and the same evaluator build used by the portal. The {{ rounds[r].clip }} routine runs for {{ rounds[r].duration }} seconds. The practice test scores four starts in {{ "six" if r=="R2" else "three" }} environments. The organizers use separate test conditions. {% if r=='R2' %}Practice results are for your team only. On 18 December, organizers will contact teams directly at 09:00 ICT. The Round 2 leaderboard shows provisional simulation scores only.{% endif %}</p>
+        {% if round_available or g.u.role == 'organizer' %}<a class="primary" href="/starter-kit.zip?r={{ r }}">Download Starter Kit</a>{% if r=='R2' %} <a class="secondary" href="/kit/round-2-handoff.pdf?r=R2">Round 2 Handoff (PDF)</a>{% endif %}{% endif %}
+        <p><a href="{{ url_for('contestant_manual', step='starter-kit', r=r) }}">Open the step-by-step contestant manual</a></p>
+      </section>
+      <section class="card">
+        <h2>Competition Brief</h2>
+        <p>Each round will use one reference clip, evaluated in a baseline environment and under randomized conditions. The starter kit includes the reference motion and practice evaluator for the selected round.</p>
+        <a href="/rules?r={{ r }}#faq">Read the participant FAQ</a>
+      </section>
+    </div>
+  {% elif view == 'rules' %}
+    <section class="card">
+      <h2>Confirmed Schedule</h2>
+      <div class="scroll">
+        <table>
+          <tbody>
+            <tr><th scope="row">Technical handover</th><td>15 December 2026</td></tr>
+            <tr><th scope="row">Preliminary round deadline</th><td>{{ ict(rounds.R1.deadline) }}</td></tr>
+            <tr><th scope="row">Round 2 opens</th><td>16 December 2026, 17:00 ICT</td></tr><tr><th scope="row">Submissions and selection close</th><td>{{ ict(rounds.R2.deadline) }}</td></tr>
+<tr><th scope="row">Direct notice from organizers</th><td>18 December 2026, 09:00 ICT</td></tr><tr><th scope="row">Live G1 session</th><td>18 December 2026, 13:00 ICT</td></tr>
+          </tbody>
+        </table>
+      </div>
+<p>Attach source code and one ONNX file. Round 2 also requires a Technical Report PDF on every attempt. Upload and select your entry before 08:00 ICT on 18 December.</p><p>To join the live G1 session, your selected entry must finish at least 18 of 24 portal runs (75%) and receive organizer approval. A higher-scoring team can miss the live final if it fails the safety check. The six environments cover a baseline, two randomized surfaces, an offset starting posture, delayed sensors and a change in support. The safety score is private. It never appears on the leaderboard or contributes to the technical score or live judging.</p><p>On 18 December, organizers will contact teams directly at 09:00 ICT. The Round 2 leaderboard shows provisional simulation scores only.</p><p>Among teams that pass the screening requirement and receive organizer approval, the top two by Round 2 technical score qualify for the live G1 session at 13:00 ICT on 18 December. The final total adds up to 100 technical points and 15 live artistry points. Judges assess flow, rhythm and transitions, each from 0 to 5, for a total of 15 points. The Technical Report remains mandatory for every submission. Organizers review discrepancies between the report and the submitted work. A confirmed discrepancy may affect the final result. There is no automatic point deduction.</p>
+    </section>
+    <section class="card below" id="faq">
+      <h2>Frequently Asked Questions</h2>
+      <p>For competition questions or missing access details, contact the organizers.</p>
+      {% for question, answer in faq %}
+        <details><summary>{{ question }}</summary><p>{{ answer }}</p></details>
+      {% endfor %}
+    </section>
+  {% else %}
+    <section class="card"><p role="alert">{{ error }}</p><a href="/">Return to the overview</a></section>
+  {% endif %}
+</main>
+{% if g.u %}</div>{% endif %}
+</body>
+</html>

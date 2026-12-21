@@ -1,0 +1,167 @@
+{% set is_team = g.u and g.u.role == 'contestant' %}
+{% set examples = {
+  'sign-in': ('Portal sign-in with empty username and password fields.', 'Sign in with the account assigned to your team.'),
+  'connect-vm': ('Example SSH command, followed by Linux and GPU checks.', 'Run the SSH command on your computer. Run the remaining checks after connecting to the VM.'),
+  'starter-kit': ('Street Starter Kit page with the download button.', 'Street example. Select the correct round before downloading the kit.'),
+  'practice': ('Practice score and replay paths for both rounds.', 'The practice commands write the score and replay into the output folders shown.'),
+  'submit': ('Trial submission form with the source and ONNX slots and the attempt confirmation.', 'Street example. Choose your own source file and one ONNX policy.'),
+  'results': ('Approved Street result with a 12-start technical score.', 'Historical Street example. Your results appear after approval and release.'),
+  'leaderboard': ('Trial leaderboard with the round tabs, team search, and provisional rankings.', 'Round 1 shows approved provisional scores. Final ranks follow publication.'),
+  'schedule': ('Rules and Announcements page showing the round deadlines in Thailand time.', 'Check the date and Thailand time shown for your round.')
+} %}
+{% set example_url = url_for('static', filename='manual/' ~ step ~ '.png') %}
+<div class="manual-layout">
+  <nav class="card manual-steps" aria-label="Manual steps">
+    <ol>
+      {% for slug, label in steps %}
+        <li><a href="{{ url_for('contestant_manual', step=slug, r=r) }}"{% if slug == step %} aria-current="step"{% endif %}><span class="step-number">{{ loop.index }}</span>{{ label }}</a></li>
+      {% endfor %}
+    </ol>
+  </nav>
+
+  <div class="manual-content">
+    <section class="card accent manual-panel" aria-labelledby="manual-step-title">
+      <p class="eyebrow">Step {{ step_index + 1 }} of {{ steps|length }}</p>
+      <h2 id="manual-step-title">{{ steps[step_index][1] }}</h2>
+{% if r=='R1' and step in ['sign-in','connect-vm','leaderboard','starter-kit','results','submit'] %}
+      <figure class="manual-example">
+        <a href="{{ example_url }}" aria-label="Open the full-size {{ steps[step_index][1] }} example"><img src="{{ example_url }}" alt="{{ examples[step][0] }}"></a>
+        <figcaption>{{ examples[step][1] }}</figcaption>
+      </figure>
+      {% elif step == 'practice' %}
+      <p class="callout">Use a new results directory for each run. A failed run does not produce a new score. The sample is a file-format check and can fall in simulation.</p>
+      {% endif %}
+      {% if step == 'results' %}
+{% if r=='R1' %}      <p class="callout">After approval, open the score table for the four starts in each of three environments. The replay covers only the baseline standing start.</p>{% else %}<p>On 18 December, organizers will contact teams directly at 09:00 ICT. The Round 2 leaderboard shows provisional simulation scores only.</p>{% endif %}
+      {% endif %}
+
+      {% if step == 'sign-in' %}
+        {% include 'motion_tools.html' %}
+        <ol>
+          <li>Open the portal sign-in page. Enter the team username and password issued by the organizers.</li>
+          <li>Confirm that <strong>Overview</strong> shows your team ID. Use the menu to return to the <strong>Contestant Manual</strong> at any time.</li>
+          <li>Check your email for the VM hostname, SSH username, connection instructions, and SSH key.</li>
+        </ol>
+        <div class="actions">
+          {% if is_team %}
+            <a class="primary" href="{{ url_for('home') }}">Open Team Overview</a>
+          {% else %}<a class="primary" href="{{ url_for('login') }}">Sign In to the Portal</a>{% endif %}
+        </div>
+
+      {% elif step == 'connect-vm' %}
+        <ol>
+          <li>The organizers will email the VM hostname, SSH username, connection instructions, and SSH key. Save the key on your computer and keep it private.</li>
+          <li>Open PowerShell on Windows or Terminal on macOS or Linux. Replace the uppercase placeholders with your assigned details.</li>
+        </ol>
+        <pre><code>ssh -i "PATH_TO_KEY" VM_USER@VM_HOST</code></pre>
+        <p>If your email provides a different connection command, use that command. After connecting, check your current folder, Python version, and GPU on the VM.</p>
+        <pre><code>pwd
+python3 --version
+nvidia-smi</code></pre>
+        <p>The practice evaluator runs on CPU. Contact the organizers if your access details are missing.</p>
+
+      {% elif step == 'starter-kit' %}
+        {% if r=='R1' %}<p><strong>Street is preinstalled on T01.</strong> Use these commands on that VM, then continue to Practice. Download the ZIP for a fresh installation elsewhere.</p>
+        <pre><code>cd ~/humanoid-dance-bootstrap/kit
+.venv/bin/python runner.py features</code></pre>
+        {% else %}<p>On finalist VMs, use <code>/opt/g1-round2/kit</code> after release and continue to Practice. The download instructions below are for a separate installation.</p>{% endif %}
+        <ol>
+          <li>Open <strong>Challenge and Starter Kit</strong> and select <strong>Download Starter Kit</strong>. The browser saves <code>humanoid-dance-starter-kit{{ '-R2' if r=='R2' else '' }}.zip</code> on your computer.</li>
+          <li>In a terminal <strong>on your computer</strong>, open the folder containing the ZIP. Copy the file to your VM home folder.</li>
+        </ol>
+        <p>If your browser saved the ZIP in Downloads, use <code>cd "$env:USERPROFILE\Downloads"</code> in PowerShell or <code>cd ~/Downloads</code> in macOS or Linux Terminal.</p>
+        <pre><code>scp -i "PATH_TO_KEY" humanoid-dance-starter-kit{{ '-R2' if r=='R2' else '' }}.zip VM_USER@VM_HOST:~/</code></pre>
+        <p>In the <strong>VM terminal</strong>, create and open the practice folder. The trial kit requires Linux with Python 3.13 or 3.14.</p>
+        <pre><code>mkdir {{ '~/dance-r2' if r=='R2' else '~/dance-r1' }}
+python3 -m zipfile -e ~/humanoid-dance-starter-kit{{ '-R2' if r=='R2' else '' }}.zip {{ '~/dance-r2' if r=='R2' else '~/dance-r1' }}
+cd {{ '~/dance-r2' if r=='R2' else '~/dance-r1' }}</code></pre>
+        <dl class="manual-files">
+          <dt><code>runner.py</code></dt><dd>MuJoCo evaluator and ONNX validation.</dd>
+          <dt><code>test_submission.sh</code> and <code>practice.json</code></dt><dd>Practice command and public baseline and randomized conditions.</dd>
+          <dt><code>reference-R1.json</code> or <code>reference-R2.json</code></dt><dd>Each kit contains one motion. Street runs for 22.4 seconds. Temple runs for 34 seconds and is available after organizer release.</dd>
+          <dt><code>interface.json</code> and <code>submission.json</code></dt><dd>Trial model interface and upload requirements.</dd>
+        </dl>
+        <div class="actions">
+          {% if is_team %}
+            {% if round_available %}<a class="primary" href="{{ url_for('download_kit',r=r) }}">Download Starter Kit</a>{% else %}Round 2 is locked until organizer release.{% endif %}
+            <a class="secondary" href="{{ url_for('kit',r=r) }}">Open the Starter Kit Page</a>
+          {% else %}<a class="primary" href="{{ url_for('login') }}">Sign In to Download the Kit</a>{% endif %}
+        </div>
+
+      {% elif step == 'practice' %}
+        <p>On the VM, open the selected kit folder. {% if r=='R1' %}On T01, use <code>cd ~/humanoid-dance-bootstrap/kit</code>.{% else %}On finalist VMs use <code>cd /opt/g1-round2/kit</code> and write results outside the read-only kit folder. On a separate computer use <code>cd ~/dance-r2</code>.{% endif %} A fresh installation needs <code>bash setup.sh</code> once.</p>
+        {% include 'practice_commands.html' %}
+        <p>Review <code>score.json</code>, <code>evaluator.log</code> and <code>replay.mp4</code> in the output folder. The replay shows the standing start on flat ground.</p>
+<h3>Practice conditions</h3>
+        <p>The trial uses the same MuJoCo evaluator and interface on both sides. Each round uses one reference clip across baseline and randomized conditions. The organizer uses a private round suite with different terrain-generation and domain-randomization seeds, including variation in terrain roughness and noise. All entries in the round use the same organizer suite.</p>
+
+      {% elif step == 'submit' %}
+        <p>From your computer, copy your own source archive and trained policy from the VM. Substitute the exact file names and VM details from your email.</p>
+        <pre><code>scp -i "PATH_TO_KEY" VM_USER@VM_HOST:~/dance-work/source.zip .
+scp -i "PATH_TO_KEY" VM_USER@VM_HOST:~/dance-work/{{ 'temple' if r=='R2' else 'policy' }}.onnx .</code></pre>
+        <ol>
+          <li>Open <strong>Submit an Entry</strong> and select the round. Review the attempts remaining.</li>
+          <li>Attach the source in <strong>Source Code</strong> and exactly one self-contained <code>.onnx</code> in <strong>ONNX Policy</strong>. {% if r=='R2' %}Attach a Technical Report PDF up to 3 MiB to every Round 2 entry. {% endif %}Keep keys and datasets out of your source archive. The trial limits are 16 MiB for source and 100 MB for ONNX. See <code>submission.json</code> for accepted source types.</li>
+          <li>Check the attempt confirmation and select <strong>Submit Entry</strong>. Wait for the receipt. Save the submission ID, received time, and all file hashes.</li>
+        </ol>
+        <p>If the upload page is interrupted, check <strong>Submissions and Results</strong> for the receipt before trying again.</p>
+        <div class="actions">
+          {% if is_team %}
+            <a class="primary" href="{{ url_for('submit', r='R1') }}">Open Preliminary Submission</a>
+            <a class="secondary" href="{{ url_for('submit', r='R2') }}">Open Final Submission</a>
+          {% else %}<a class="primary" href="{{ url_for('login') }}">Sign In to Submit</a>{% endif %}
+        </div>
+
+      {% elif step == 'results' %}
+        <ol>
+          <li>Open <strong>Submissions and Results</strong>, then choose the round. Find your receipt ID and confirm that all receipt hashes match your files.</li>
+{% if r=='R1' %}          <li>Open a receipt to check its status. The portal automatically approves evidence after a successful evaluation. Your score, evaluator log and replay appear once the round’s release time arrives.</li>{% else %}<li>Open a receipt to check file validation. Contact the organizer with your receipt ID if you need help.</li>{% endif %}
+          <li>To choose the entry for judging, use <strong>Select for Judging</strong> while selection is open. Confirm that <strong>Selected</strong> appears on the correct row. Selection locks at the round deadline.</li>
+        </ol>
+        <div class="actions"><a class="primary" href="{{ url_for('history', r=r) if is_team else url_for('login') }}">{{ 'Open Submissions and Results' if is_team else 'Sign In to Check Results' }}</a></div>
+
+      {% elif step == 'leaderboard' and r=='R2' %}
+<p>Open the <strong>Leaderboard</strong> and choose Round 2. Search by team ID or name. The table uses the selected verified entry or, if unavailable, the latest verified entry. The final total combines the Round 2 technical score (100 points) and live artistry (15 points). Organizers contact teams directly at 09:00 ICT on 18 December.</p>
+<a class="primary" href="/leaderboard?r=R2">Open Temple Leaderboard</a>
+{% elif step == 'leaderboard' %}
+        <ol>
+<li>Open <strong>Leaderboard</strong> for the <strong>Preliminary Round</strong>.</li>
+          <li>Enter a team ID or name in <strong>Search Teams</strong> and select <strong>Search</strong>. Your team is marked in the table.</li>
+<li>Use the publication label to distinguish provisional and final Round 1 standings.</li>
+        </ol>
+        <p>Round 1 provisional scores average six environments and four starting poses per environment. Each run awards up to 30 points for joint angles, 10 for relative foot placement, 5 for wrist placement, 10 for completion, 6 for velocity tracking, 4 for smoothness, 15 for pelvis tilt, 10 for contact timing and 10 for limiting foot slip. The original technical receipt remains available under Submissions and Results.</p>
+<p>Four teams advance to Round 2. On 18 December, organizers will contact teams directly at 09:00 ICT. The Round 2 leaderboard shows provisional simulation scores only.</p>
+        <div class="actions">
+          {% if is_team %}
+            <a class="primary" href="{{ url_for('leaderboard', r='R1') }}">Open Preliminary Leaderboard</a>
+
+          {% else %}<a class="primary" href="{{ url_for('login') }}">Sign In to Open the Leaderboard</a>{% endif %}
+        </div>
+
+      {% else %}
+        <ul>
+          <li><strong>15 December 2026</strong> · Technical handover.</li>
+          <li><strong>{{ ict(rounds.R1.deadline) }}</strong> · Preliminary submission deadline.</li>
+          <li><strong>{{ ict(rounds.R2.deadline) }}</strong> · Final submission deadline.</li>
+<li><strong>18 December 2026, 09:00 ICT</strong> · Organizers contact teams directly.</li><li><strong>18 December 2026, 13:00 ICT</strong> · Live G1 session.</li>
+        </ul>
+<p>To join the live G1 session, your selected entry must finish at least 18 of 24 portal runs (75%) and receive organizer approval. A higher-scoring team can miss the live final if it fails the safety check. The safety score is private. It never appears on the leaderboard or contributes to the technical score or live judging.</p><p>Among teams that pass the screening requirement and receive organizer approval, the top two by Round 2 technical score qualify for the live G1 session at 13:00 ICT on 18 December. The final total adds up to 100 technical points and 15 live artistry points. Judges assess flow, rhythm and transitions, each from 0 to 5, for a total of 15 points. The Technical Report remains mandatory for every submission. Organizers review discrepancies between the report and the submitted work. A confirmed discrepancy may affect the final result. There is no automatic point deduction.</p>
+        <div class="actions">
+          <a class="primary" href="{{ url_for('rules') ~ '#faq' if is_team else url_for('login') }}">{{ 'Read the Participant FAQ' if is_team else 'Sign In for Rules and Announcements' }}</a>
+          <a class="secondary" href="{{ url_for('contestant_handoff') }}">Open the Handoff and PDF</a>
+        </div>
+      {% endif %}
+    </section>
+
+    <nav class="manual-pagination" aria-label="Previous and next steps">
+      {% if step_index > 0 %}
+        {% set previous = steps[step_index - 1] %}
+        <a class="secondary" rel="prev" href="{{ url_for('contestant_manual', step=previous[0], r=r) }}">Back to {{ previous[1] }}</a>
+      {% endif %}
+      {% if step_index + 1 < steps|length %}
+        {% set following = steps[step_index + 1] %}
+        <a class="primary" rel="next" href="{{ url_for('contestant_manual', step=following[0], r=r) }}">Next · {{ following[1] }}</a>
+      {% endif %}
+    </nav>
+  </div>
+</div>

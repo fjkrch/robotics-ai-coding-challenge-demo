@@ -1,0 +1,5 @@
+# Preserve the original source bytes for the runner and engine integrity checks.
+source/** -text
+*.mp4 binary
+*.gif binary
+*.jpg binary

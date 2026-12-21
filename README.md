@@ -4,7 +4,27 @@
 
 November–December 2026 · Bangkok, Thailand
 
-I led the development of the competition platform for the [Robot Coding Competition @ Bangkok 2026](https://www.media.mit.edu/events/dancing-robot/), organized by **MIT Media Lab and Bangkok Bank**. Ten teams submitted controllers for a 23-degree-of-freedom Unitree G1 humanoid. Four teams advanced to the second round. Two performed in the live final.
+I designed and built the evaluation platform for the [Robot Coding Competition @ Bangkok 2026](https://www.media.mit.edu/events/dancing-robot/), organized by **MIT Media Lab and Bangkok Bank**. I set up AWS GPU workspaces, mentored the teams and tested controllers on a tethered Unitree G1. Ten teams submitted controllers, four advanced to the second round and two performed in the live final.
+
+**[Competition source code](https://github.com/fjkrch/robotics-ai-coding-challenge-demo/tree/main/source)** &nbsp; · &nbsp; **[Try the portal mockup](https://fjkrch.github.io/robotics-ai-coding-challenge-demo/docs/portal/)** &nbsp; · &nbsp; **[Watch the robot](https://fjkrch.github.io/robotics-ai-coding-challenge-demo/docs/demos/)**
+
+## Explore the code
+
+| What I built | Where to start |
+| --- | --- |
+| Motion preparation | [GMR retargeting](https://github.com/fjkrch/robotics-ai-coding-challenge-demo/blob/main/source/scripts/retarget_gmr.py) and [G1 policy training](https://github.com/fjkrch/robotics-ai-coding-challenge-demo/blob/main/source/training/foot8/ppo6.py) |
+| Competition portal | [Flask application](https://github.com/fjkrch/robotics-ai-coding-challenge-demo/blob/main/source/portal/app.py) and [submission records](https://github.com/fjkrch/robotics-ai-coding-challenge-demo/blob/main/source/portal/store.py) |
+| Policy evaluation | [MuJoCo runner](https://github.com/fjkrch/robotics-ai-coding-challenge-demo/blob/main/source/kit/runner.py), [scoring engine](https://github.com/fjkrch/robotics-ai-coding-challenge-demo/blob/main/source/ops/strict/engine/engine.py) and [tests](https://github.com/fjkrch/robotics-ai-coding-challenge-demo/tree/main/source/tests) |
+
+## Try the evaluation portal
+
+In the [interactive mockup](https://fjkrch.github.io/robotics-ai-coding-challenge-demo/docs/portal/), switch teams, select one of 24 runs and export the results as CSV. Compare the same starting pose on flat ground and rough terrain to see how an early stop affects the score.
+
+The mockup runs entirely in the browser with fictional teams and simplified practice scores. The source directory contains the original competition modules. The screenshot below shows the results screen from the competition manual.
+
+![Original portal results screen with scores by environment and a replay](docs/portal/results.png)
+
+Open `docs/portal/index.html` locally to use the mockup offline. Run `node --test test/scoring.test.js` from the repository root to check the [demo scoring code](docs/portal/scoring.js).
 
 ## The Street routine
 

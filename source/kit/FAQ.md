@@ -1,0 +1,23 @@
+# Participant FAQ
+
+All times use Bangkok time (ICT, UTC+7) in December 2026.
+
+For competition questions or missing access details, contact the organizers.
+
+1. **When may teams use the physical robot?** The top two teams by technical score among those that pass the screening requirement and receive organizer approval qualify for the live G1 session at 13:00 ICT on 18 December. Judges assess flow, rhythm and transitions, each from 0 to 5, for a total of 15 points. The organizers add the Round 2 technical score out of 100 and the live artistry score out of 15. The Technical Report remains mandatory for every submission. Organizers review discrepancies between the report and the submitted work. A confirmed discrepancy may affect the final result. There is no automatic point deduction.
+2. **Where can we practice?** Use the MuJoCo kit on your team VM. The four finalists can use /opt/g1-round2/kit from 17:00 ICT on 16 December.
+3. **May teams prepare work before the competition?** Yes. Teams may bring code, pretrained models or checkpoints, and motion data. They may choose their architecture and training method. The submitted policy must be one ONNX file that uses the prescribed interface.
+4. **May teams use their own equipment and tools?** Teams may use their own GPUs, cloud services, frameworks, libraries, and internet resources. The organizers will also provide AWS GPU access. Venue Wi-Fi and power arrangements will be confirmed separately.
+5. **What must teams submit, and when?** Upload source code (16 MiB maximum) and one self-contained ONNX policy (100 MB maximum). Round 2 requires a Technical Report PDF (3 MiB maximum) on every attempt. Round 1 closed at noon on 16 December. Round 2 submissions and selection close at 08:00 ICT on 18 December.
+6. **Which robot should teams prepare for?** Use the Unitree G1 EDU 23-DoF. Check interface.json for joint and actuator ordering.
+7. **What is the shared evaluation setup?** Both rounds use the organizer's MuJoCo environment, robot model, reference motion, fixed interface, and evaluator. The Starter Kit and examples will be provided at the handover. Each round uses one clip across baseline and randomized conditions, including examples such as noise and terrain roughness. Official test conditions and seeds are held by the organizers.
+8. **May teams use external resources?** Tools and datasets such as GVHMR, GMR, LAFAN1, and AMASS may be used under their respective licenses. GVHMR estimates 3D human motion from video. GMR maps human motion to the target robot's joints. Both tools are optional for teams. The organizers supply the scored clips and will confirm the attribution format and submission channel.
+9. **May teams train overnight?** Yes. Teams may use the organizer's AWS GPU allocation or their own compute and cloud services, including overnight. Submission deadlines still apply. The organizers will email the assigned VM hostname, SSH username, connection instructions, and SSH key.
+10. **What is the ONNX specification?** Use opset 18, float32 obs [1, 80] and float32 actions [1, 23]. Include model normalization in the file. Use the full routine clock.
+11. **How should teams use practice results?** Check joint tracking, motion continuity, foot contacts and slip locally. Practice scores do not count toward the live final.
+12. **What is the round reference?** Use reference-R1.json for Street and reference-R2.json for Temple. The Temple reference has 1,360 control ticks at 40 Hz.
+13. **What does the leaderboard show?** It shows provisional technical scores only. To join the live G1 session, your selected entry must finish at least 18 of 24 portal runs (75%) and receive organizer approval. A higher-scoring team can miss the live final if it fails the safety check. The safety score is private. It never appears on the leaderboard or contributes to the technical score or live judging. The organizers contact teams directly at 09:00 ICT on 18 December.
+14. **How does the panel assess artistry?** Judges assess flow, rhythm and transitions during the live G1 performance. The panel scores only the live performance. The rubric on page 11 of the handoff explains each mark.
+15. **May teams use AI tools?** Yes. Teams may use AI for coding, debugging, research, and model development throughout the event. The submission rules and fixed interface still apply.
+16. **Will a Gymnasium wrapper be available?** The organizers have confirmed the MuJoCo Starter Kit. They will confirm whether a Gymnasium wrapper and supported API are available.
+17. **What should we bring to the live session?** Bring the selected ONNX, its receipt and hash, source code and local test logs. Wait for the venue operator to authorize a test.

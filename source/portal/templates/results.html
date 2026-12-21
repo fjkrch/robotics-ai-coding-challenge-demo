@@ -1,0 +1,196 @@
+{% if view == 'result' %}
+<div class="grid main-side">
+  <section class="card flush">
+{% if private_r2 %}<div class="pad"><h2>Submission receipt</h2>
+{% if item.state=='rejected' %}<p>ONNX validation failed. Choose a valid entry before the deadline.</p>
+{% elif item.state=='error' %}<p>Contact the organizer with this submission ID.</p>
+{% elif item.state in ['queued','running'] %}<p>Validation is pending. Check this receipt before the deadline.</p>
+{% else %}<p>Confirm your chosen receipt under Submissions and Results.</p>{% endif %}
+<p>On 18 December, organizers will contact teams directly at 09:00 ICT. The Round 2 leaderboard shows provisional simulation scores only.</p></div>{% elif score %}
+    {% if strict %}<div class="pad"><div class="muted">Round 1 · {{ 'Final strict score' if strict.final else 'Provisional strict score' }}</div>
+    <div class="metric">{{ '%.2f'|format(strict.score) }} <small>/ 100</small></div>
+    <p>{{ strict.completed }} of 24 runs completed. The original evaluation and its evidence appear below.</p></div>{% endif %}
+    {% if screen %}
+    <div class="callout {{ 'good' if screen.passed else 'warn' }}"><strong>Round 2 survival · {{ screen.completed }} / 24 complete · {{ 'Threshold met' if screen.passed else 'Threshold not met' }}</strong>
+    <p>At least 18 of 24 complete runs (75%) are required. This is separate from the technical score. Physical access requires organizer approval.</p></div>
+    {% endif %}
+    <div class="result-head">
+      <div>
+        <div class="muted">Technical Score (Trial)</div>
+        <div class="metric">{{ '%.2f'|format(score.technical) }} <small>/ 100</small></div>
+        <span>{{ score.lineage.provider }} · MuJoCo {{ score.lineage.mujoco }}</span>
+        {% if score.lineage.feature_policy %}<p>{{ score.lineage.feature_policy }} · {{ 80 if score.lineage.feature_policy in ['g1-velocity-80-v1','g1-dance-80-v2'] else 46 }} features</p>{% endif %}
+      </div>
+      {% for environment in score.environments %}
+      <div>
+        <div class="muted">{{ environment.environment }}</div>
+        <div class="metric">{{ '%.2f'|format(environment.technical) }}</div>
+        <span>{{ environment.completed_frames }} / {{ environment.total_frames }} frames</span>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="pad">
+      <h2>Score Breakdown</h2>
+      <p>{{ score.reference_label }} · {{ score.lineage.evaluator }}</p>
+      {% if score.lineage.evaluator in ['pilot-checker-v6','pilot-checker-v7'] %}<p class="callout warn">Earlier ground contact model. This score predates the friction correction.</p>{% endif %}
+      {% if score.aggregation == 'trial_equal_starts_then_environments_v6' %}
+      <p>Each environment averages one standing start and three dance poses. Each start is scored on the remaining frames. The rehearsal score averages the {{ 'six' if item.round=='R2' else 'three' }} environments.</p>
+      <div class="scroll" tabindex="0"><table><thead><tr><th>Start in routine</th>{% for e in score.environments %}<th>{{ e.environment }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for a in score.environments[0].starts %}{% set i=loop.index0 %}
+      <tr><td>{{ ('%.1f s'|format(a.start_tick/40)) if a.start_tick else 'Standing' }}</td>
+      {% for e in score.environments %}{% set b=e.starts[i] %}<td><b>{{ '%.2f'|format(b.technical) }}</b><br><small>{{ b.completed_frames }} / {{ b.total_frames }} frames · {{ stop_reasons[b.stop_reason] }}</small></td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+      <h3>Average points per criterion</h3>
+      {% else %}<p class="callout warn">Earlier rehearsal. This receipt used its original reference and evaluator. Its score cannot be compared directly with the current rehearsal results.</p>{% endif %}
+      <div class="scroll" tabindex="0">
+        <table>
+          <thead><tr><th>Criterion</th><th>Maximum</th>{% for environment in score.environments %}<th>{{ environment.environment }}</th>{% endfor %}</tr></thead>
+          <tbody>
+            {% for key, label in metrics.items() %}
+            <tr><td>{{ label }}</td><td>{{ score.weights[key] }}</td>
+              {% for environment in score.environments %}
+              <td><div class="meter"><meter min="0" max="{{ score.weights[key] }}" value="{{ environment.metrics[key] }}" aria-label="{{ label }}, {{ environment.environment }}"></meter><span>{{ '%.2f'|format(environment.metrics[key]) }}</span></div></td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if score.aggregation == 'trial_equal_starts_then_environments_v6' %}<p>The replay shows the standing start on baseline terrain.</p>{% else %}<h3>Run Outcomes</h3>
+      <div class="badges">{% for environment in score.environments %}{{ badge(environment.environment ~ ' · ' ~ stop_reasons.get(environment.stop_reason, environment.stop_reason)) }}{% endfor %}</div>{% endif %}
+    </div>
+    {% else %}
+    <div class="pad">
+      <h2>Score unavailable</h2>
+      <p>{{ 'The ONNX file did not meet the trial interface requirements.' if item.state == 'rejected' else 'Results appear after successful evaluation, automatic evidence approval and the scheduled release time.' }}</p>
+      {% if item.reason %}<code>{{ item.reason }}</code>{% endif %}
+    </div>
+    {% endif %}
+  </section>
+  <aside class="card">
+<h2>{{ 'Submitted files' if private_r2 else 'Evaluation Evidence' }}</h2>
+    <p>{{ item.id }}</p>
+    {% if score %}
+      <video controls playsinline preload="metadata" aria-label="Replay from the evaluator" src="/artifact/{{ item.id }}/replay.mp4"></video>
+      <div class="stack">
+        <a class="primary" href="/artifact/{{ item.id }}/replay.mp4">Open Evaluation Replay</a>
+        <a class="secondary" href="/artifact/{{ item.id }}/score.json">Download score.json</a>
+        <a class="secondary" href="/artifact/{{ item.id }}/evaluator.log">View Evaluator Log</a>
+      </div>
+{% elif not private_r2 %}<p>Evidence pending release.</p>{% endif %}
+    {% if g.u.role == 'organizer' %}
+      <hr>
+      <div class="stack">
+        <a href="/artifact/{{ item.id }}/source">Download Submitted Source</a>
+        {% if report %}
+        <a href="/artifact/{{ item.id }}/report.pdf">Download Technical Report (PDF)</a>
+        <details id="report-review" {% if report_reviews %}open{% endif %}>
+          <summary>Report discrepancy review</summary>
+          <p>Compare the report with the source and policy for this receipt. A confirmed discrepancy may affect the final result. This record changes no points or safety decisions.</p>
+          {% set current = report_reviews[0] if report_reviews else none %}
+          {% set pending = current and current.event=='report_flagged' %}
+          {% if current %}<p><strong>{{ current.label }}</strong> · {{ item.id }}</p>{% endif %}
+          <form class="stack" method="post" action="/ops/report-review?r=R2">
+            {{ stamp() }}
+            <input type="hidden" name="id" value="{{ item.id }}">
+            <input type="hidden" name="revision" value="{{ current.i if current else 0 }}">
+            {% if pending %}
+            <label>Outcome<select name="status" required>
+                <option value="">Choose an outcome</option>
+                <option value="report_cleared">Clear the flag</option>
+                <option value="report_confirmed">Confirm a discrepancy</option>
+            </select></label>
+            {% else %}<input type="hidden" name="status" value="report_flagged">{% endif %}
+            <label>{{ 'Evidence and reason for this outcome' if pending else 'Report claim and conflicting evidence' }}<textarea name="note" maxlength="600" rows="3" required></textarea></label>
+            <button class="secondary">{{ 'Record outcome' if pending else 'Flag for organizer review' }}</button>
+          </form>
+          {% for record in report_reviews %}
+          <p><strong>{{ record.label }}</strong><br>{{ ict(record.ts) }} · {{ record.actor }}<br>{{ record.detail }}</p>
+          {% endfor %}
+        </details>
+        {% endif %}
+        {% if item.state == 'scored' and not item.approved %}{{ op('approve', 'Approve Evidence', item.id) }}{% endif %}
+        {% if score %}<a href="/artifact/{{ item.id }}/private.json">Download Organizer Diagnostics</a>{% endif %}
+      </div>
+    {% endif %}
+    <hr>
+    <details open>
+      <summary>Receipt Details</summary>
+      <dl class="receipt">
+        <dt>Receipt ID</dt><dd>{{ item.id }}</dd>
+        <dt>Received</dt><dd>{{ ict(item.ts) }}</dd>
+        {% if report %}<dt>Technical Report · {{ report.filename }}</dt><dd class="hash">{{ report.sha256 }}</dd>{% endif %}
+        <dt>Source · {{ item.source_name }}</dt><dd class="hash">{{ item.source_sha }}</dd>
+        <dt>ONNX · {{ item.policy_name }}</dt><dd class="hash">{{ item.policy_sha }}</dd>
+        <dt>Submission Manifest</dt><dd>{{ item.manifest }}</dd>
+      </dl>
+    </details>
+  </aside>
+</div>
+{% else %}
+<div class="row tools">
+  {{ tabs('/leaderboard') }}
+  <form class="search">
+    <input type="hidden" name="r" value="{{ r }}">
+    <label for="team-query">Search Teams</label>
+    <input id="team-query" name="q" value="{{ q }}" placeholder="e.g. T01">
+    <button class="secondary small">Search</button>
+  </form>
+</div>
+{% if temple_board %}
+<div class="callout neutral">
+  <strong>Round 2 · Provisional simulation scores</strong>
+  {% if visible %}
+  <p>The table updates after verification. It shows each finalist’s selected entry when available, otherwise the latest verified entry. A dash means no verified score is available.</p>
+  <p>The Temple evaluator averages four starts in each of six environments. Each run awards up to 45 points for joint angles, 20 for continuity, 15 for torso tilt, 10 for foot-contact timing and 10 for limiting foot slip.</p>
+  <p>A higher score does not guarantee a place in the live final. The safety score is private. It never appears on the leaderboard or contributes to the technical score or live judging. Organizers will contact teams directly on 18 December at 09:00 ICT. The Round 2 live session starts at 13:00 ICT.</p>
+  {% else %}<p>The Temple leaderboard opens with submissions at 17:00 ICT on 16 December 2026.</p>{% endif %}
+</div>
+{% if visible %}
+<section class="card flush">
+<div class="scroll" tabindex="0">
+<table><thead><tr><th>Rank</th><th>Team</th><th>Technical Score / 100</th><th>Status</th></tr></thead>
+<tbody>{% for entry in entries %}
+<tr class="{{ 'selected' if entry.id == team else '' }}">
+<td>{{ entry.rank or '—' }}</td><td><strong>{{ entry.id }}</strong>{% if entry.name != entry.id %} · {{ entry.name }}{% endif %}{% if entry.id == team %} <span class="eyebrow">Your team</span>{% endif %}</td>
+<td><strong>{{ entry.score or '—' }}</strong></td>
+<td>{{ badge('Provisional','good') if entry.score else badge('Awaiting score','neutral') }}</td>
+</tr>{% else %}<tr><td colspan="4">No teams match the search.</td></tr>{% endfor %}</tbody></table>
+</div>
+<div class="table-foot">{{ entries|length }} {{ 'team' if entries|length == 1 else 'teams' }} listed</div>
+</section>
+{% endif %}
+{% else %}
+<div class="callout {{ 'good' if conf.published else 'warn' }}">
+  {% if updated %}
+  <strong>Round 1 · Provisional scores</strong> · Updated {{ updated }}
+  <p>Scores update automatically after verification across six environments and four starting poses (24 runs). The table shows each team's selected entry when available, otherwise its latest approved entry with a verified score. Final rankings follow the deadline.</p>
+  {% else %}
+  <strong>{{ 'Round 1 results published' if strict_final else 'Trial results published' if conf.published else 'Provisional results' }}</strong>
+  <span> · Four teams advance to the final round.</span>
+  {% endif %}
+</div>
+<section class="card flush">
+  <div class="scroll" tabindex="0">
+    <table>
+      <thead><tr><th>{{ 'Runs completed' if updated else 'Rank' }}</th><th>Team</th><th>{{ 'Strict score / 100' if updated or strict_final else 'Technical Score / 100' }}</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for entry in entries %}
+        <tr class="{{ 'selected' if entry.id == team else '' }}">
+          <td>{% if updated and entry.strict %}{{ entry.strict.completed }} / 24{% else %}{{ entry.rank if conf.published and entry.rank else '—' }}{% endif %}</td>
+          <td><strong>{{ entry.id }}</strong>{% if entry.name != entry.id %} · {{ entry.name }}{% endif %}{% if entry.id == team %} <span class="eyebrow">Your team</span>{% endif %}</td>
+          <td><strong>{% if updated and entry.strict %}{{ '%.2f'|format(entry.strict.score) }}{% else %}{{ '%.2f'|format(entry.score) if conf.published and entry.rank and entry.approved and entry.score is not none else '—' }}{% endif %}</strong></td>
+          <td>
+            {% if updated and entry.strict %}{{ badge('Provisional', 'good') }}{% elif conf.published and entry.advanced %}{{ badge('Advanced to Final Round' if r == 'R1' else 'Selected for the Grand Final Stage', 'good') }}
+            {% elif conf.published and entry.rank %}{{ badge('Evaluation complete') }}
+            {% elif conf.published %}{{ badge('Unranked') }}{% else %}{{ badge('Awaiting results', 'warn') }}{% endif %}
+          </td>
+
+        </tr>
+        {% else %}<tr><td colspan="4">No teams match the search.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="table-foot">{{ entries|length }} {{ 'team' if entries|length == 1 else 'teams' }} listed</div>
+</section>
+{% endif %}
+{% endif %}

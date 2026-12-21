@@ -1,0 +1,128 @@
+{% if view == 'home' %}
+  {{ tabs('/') }}
+  {% if r == 'R2' and not round_available %}<p class="callout warn"><strong>Round 2 is locked.</strong> {% if eligible_team %}The Temple kit and submissions open on 16 December 2026 at 17:00 ICT.{% else %}The final round is available to advancing teams only.{% endif %}</p>{% endif %}
+  <p class="muted">G1 {{ rounds[r].clip }} rehearsal · ONNX opset 18 · 80 observations · 23 raw actions · {{ rounds[r].duration }} s dance clock</p>
+  <div class="grid three">
+    <section class="card accent">
+      <h2 class="muted">Submission Attempts</h2>
+      <div class="metric">{{ used }} of {{ conf.quota }} used</div>
+      <div class="muted">{{ [conf.quota - used, 0]|max }} remaining in this trial</div>
+      <div class="segments" aria-hidden="true">
+        {% for i in range(conf.quota) %}<i class="{{ 'done' if i < used else '' }}"></i>{% endfor %}
+      </div>
+    </section>
+    <section class="card">
+      <div class="row"><h2 class="muted">Submission Deadline</h2>{{ badge('Open' if opened else 'Unavailable', 'good' if opened else 'warn') }}</div>
+      <div class="metric">{{ '12:00' if r == 'R1' else '08:00' }} ICT</div>
+      <div class="muted">{{ ict(rounds[r].deadline) }}</div>
+      {% if opened %}<div class="muted">Time remaining: {{ remaining // 1440 }}d {{ (remaining % 1440) // 60 }}h {{ remaining % 60 }}m</div>{% endif %}
+    </section>
+    <section class="card">
+      <h2 class="muted">VM Access</h2>
+      <p>The organizers will email your VM connection details and SSH key.</p>
+    </section>
+  </div>
+  <div class="actions">
+    <a class="primary" href="/submit?r={{ r }}">Submit an Entry</a>
+    {% if round_available or g.u.role == 'organizer' %}<a class="secondary" href="/starter-kit.zip?r={{ r }}">Download Starter Kit</a>{% endif %}
+<a class="secondary" href="/leaderboard?r={{ r }}">Leaderboard</a>{% if r=='R2' and round_available %}<a class="secondary" href="/kit/round-2-handoff.pdf?r=R2">Round 2 Handoff (PDF)</a>{% endif %}
+  </div>
+  <div class="grid home-lower">
+    <section class="card">
+      <div class="row"><h2>Latest Submission</h2><a href="/history?r={{ r }}">View submission history</a></div>
+      <hr>
+      {% if latest %}
+        <div class="row">
+          <div><a href="/result/{{ latest.id }}?r={{ r }}">{{ latest.id }}</a><div class="muted">Received {{ ict(latest.ts) }}</div></div>
+          {{ status(latest) }}
+        </div>
+        <hr>
+        {% if latest_released and latest.score is not none %}
+          Trial score <strong>{{ '%.2f'|format(latest.score) }}</strong>
+{% elif r=='R2' %}<p>On 18 December, organizers will contact teams directly at 09:00 ICT. The Round 2 leaderboard shows provisional simulation scores only.</p>{% else %}<p>Results pending release.</p>{% endif %}
+      {% else %}<p>No submissions have been received for this round.</p>{% endif %}
+    </section>
+    <section class="card">
+      <h2>Organizer Announcements</h2>
+      <h3>Technical handover on 15 December</h3>
+      <p>Submit source code, one ONNX policy{% if r=='R2' %} and one Technical Report PDF{% endif %}. Use the limits shown on the submission form.</p>
+{% if r=='R2' %}<p>On 18 December, organizers will contact teams directly at 09:00 ICT. The Round 2 leaderboard shows provisional simulation scores only. Among teams that pass the screening requirement and receive organizer approval, the top two by Round 2 technical score qualify for the live G1 session at 13:00 ICT on 18 December. The final total adds up to 100 technical points and 15 live artistry points. Judges assess flow, rhythm and transitions, each from 0 to 5, for a total of 15 points. The Technical Report remains mandatory for every submission. Organizers review discrepancies between the report and the submitted work. A confirmed discrepancy may affect the final result. There is no automatic point deduction.</p>{% endif %}
+      <a href="/rules?r={{ r }}">View the schedule and FAQ</a>
+    </section>
+  </div>
+{% elif view == 'submit' %}
+  {{ tabs('/submit') }}
+  {% if r == 'R2' and not round_available %}<p class="callout warn"><strong>Round 2 is locked.</strong> {% if eligible_team %}The Temple kit and submissions open on 16 December 2026 at 17:00 ICT.{% else %}The final round is available to advancing teams only.{% endif %}</p>{% endif %}
+  <p class="callout blue"><strong>{{ rounds[r].clip }} rehearsal</strong> · 80 inputs and 23 raw actions. Use the new Starter Kit with a full {{ rounds[r].duration }} s dance clock. One standing start and three dance starts count equally in each environment.</p>
+{% if r=='R2' %}<p class="callout neutral">Temple submissions and selection close at 08:00 ICT on 18 December. Choose one entry under Submissions and Results. Organizers contact teams at 09:00 ICT. The live G1 session begins at 13:00 ICT. <a href="/rules?r=R2">Read the requirements</a>.</p>{% endif %}
+  <form id="submit-work" class="grid two" method="post" action="/api/submissions?r={{ r }}" enctype="multipart/form-data">
+    {{ stamp() }}
+    <section class="card">
+      <div class="row"><h2>Submission Files</h2>{{ badge(used ~ ' of ' ~ conf.quota ~ ' attempts used') }}</div>
+      {% for slot in slots %}
+      <div class="slot">
+        <span class="filelabel">{{ 'ONNX' if slot.id == 'policy' else 'CODE' if slot.id == 'source' else 'PDF' if slot.id=='report' else 'FILE' }}</span>
+        <div>
+          <label for="up-{{ slot.id }}">{{ slot.label }}</label>
+          <p>{{ slot.help }}</p>
+          <input id="up-{{ slot.id }}" type="file" name="{{ slot.id }}" data-limit="{{ slot.limit }}" accept="{{ slot.extensions|join(',') }}" {% if slot.required %}required{% endif %} {% if not opened or used >= conf.quota %}disabled{% endif %}>
+        </div>
+      </div>
+      {% endfor %}
+      <div class="callout good" id="validation" role="status">{{ 'Attach the required files.' if opened else 'Entries are currently closed.' }}</div>
+      <p>The evaluator checks the ONNX file after the portal issues a receipt.{% if r=='R2' %} Organizers check the Technical Report against your submitted work. A confirmed discrepancy may affect the final result. There is no automatic point deduction.{% endif %}</p>
+    </section>
+    <div class="stack">
+      <section class="card accent">
+        {% if opened and used < conf.quota %}
+        <h2>Confirm Submission {{ used + 1 }} of {{ conf.quota }}</h2>
+        <p>Attempts remaining after this submission: {{ conf.quota - used - 1 }}.</p>
+        <label class="check"><input type="checkbox" name="confirm" value="yes" required>I confirm that this entry will use one submission attempt.</label>
+        <div id="upload-progress" hidden><label for="upload-meter">Upload progress</label><progress id="upload-meter" max="100" value="0" class="upload-meter"></progress></div>
+        <div class="actions end"><a class="secondary" href="/history?r={{ r }}">View Submission History</a><button class="primary">Submit Entry</button></div>
+        {% else %}
+        <h2>{{ 'Submission Limit Reached' if opened else 'Submissions Unavailable' }}</h2>
+        <p>Deadline: {{ ict(rounds[r].deadline) }}. Previous receipts remain available.</p>
+        {% endif %}
+      </section>
+      <section class="card"><h2>Submission Receipt</h2><p>The receipt records the submission ID, the time received in ICT, and the SHA-256 hash of each file.</p></section>
+    </div>
+  </form>
+{% else %}
+  {{ tabs('/history') }}
+  <div class="callout {{ 'warn' if not opened or items|length >= conf.quota else 'blue' }} row">
+    <div><strong>{{ 'Selection Locked' if not opened else 'Submission Limit Reached' if items|length >= conf.quota else 'Submissions Open' }}</strong><div>{{ items|length }} of {{ conf.quota }} attempts used</div></div>
+    {% if opened and items|length < conf.quota %}<a class="primary" href="/submit?r={{ r }}">Submit an Entry</a>{% endif %}
+  </div>
+  <section class="card">
+    <div class="row">
+      <div><h2>Entry Selected for Judging</h2><p>Select one entry. Entries awaiting evaluation are eligible for selection.</p></div>
+{% if r=='R2' %}<p>On 18 December, organizers will contact teams directly at 09:00 ICT. The Round 2 leaderboard shows provisional simulation scores only.</p>{% endif %}
+      {{ badge('Locks at the deadline' if opened else 'Locked', 'blue') }}
+    </div>
+    <div class="scroll" tabindex="0">
+      <table>
+        <thead><tr><th>Attempt</th><th>Submission ID</th><th>Received (ICT)</th><th>SHA-256 Excerpts</th><th>Status</th><th>Judging Selection</th></tr></thead>
+        <tbody>
+        {% for entry in items %}
+          <tr class="{{ 'selected' if entry.id == selected else '' }}">
+            <td>{{ entry.n }}</td><td><a href="/result/{{ entry.id }}?r={{ r }}">{{ entry.id }}</a></td><td>{{ ict(entry.ts) }}</td>
+            <td><code>{{ entry.policy_sha[:8] }}…{{ entry.policy_sha[-6:] }}</code><br><code>{{ entry.source_sha[:8] }}…{{ entry.source_sha[-6:] }}</code></td>
+<td>{{ status(entry) }}{% if r=='R1' %}<br><small>{{ 'Dance clock · 12 runs' if entry.manifest == manifest_version else 'Earlier rehearsal' }}</small>{% endif %}</td>
+            <td>
+              {% if entry.id == selected and selection_excluded %}{{ badge('Excluded from ranking','bad') }}
+              {% elif entry.id == selected and entry.state=='rejected' %}{{ badge('Invalid selection','bad') }}<p>{{ 'Choose an eligible entry before the deadline.' if opened else 'Contact the organizer with this receipt.' }}</p>
+              {% elif entry.id == selected and entry.state=='error' %}{{ badge('Review needed','warn') }}<p>Contact the organizer with this receipt.</p>
+              {% elif entry.id == selected %}{{ badge('Selected' if opened else 'Selection Locked', 'good') }}{% if entry.state in ['queued','running'] %}<p>Validation pending. Check again before the deadline.</p>{% endif %}
+              {% elif opened and entry.state not in ['rejected','error'] %}
+              <form method="post" action="/api/select/{{ entry.id }}">{{ stamp() }}<button class="secondary small">Select for Judging</button></form>
+              {% else %}—{% endif %}
+            </td>
+          </tr>
+        {% else %}<tr><td colspan="6">No submissions have been received.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <div class="callout neutral row below"><span>Selection deadline: {{ ict(rounds[r].deadline) }}</span><strong>{{ selected or 'No entry selected' }}</strong></div>
+{% endif %}

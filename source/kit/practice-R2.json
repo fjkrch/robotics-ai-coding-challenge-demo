@@ -1,0 +1,84 @@
+{
+  "round": "R2",
+  "scenarios": [
+    {
+      "domain_seed": 120,
+      "friction": 0.9,
+      "gain": 1.0,
+      "label": "Baseline",
+      "mass": 1.0,
+      "noise_rad": 0.0,
+      "push": 0.0,
+      "roughness": 0.0,
+      "terrain_seed": 110
+    },
+    {
+      "domain_seed": 121,
+      "friction": 0.82,
+      "gain": 0.93,
+      "label": "Practice A",
+      "mass": 1.04,
+      "noise_rad": 0.012,
+      "push": 0.13,
+      "roughness": 0.01,
+      "terrain_seed": 111
+    },
+    {
+      "domain_seed": 122,
+      "friction": 0.65,
+      "gain": 0.87,
+      "label": "Practice B",
+      "mass": 1.08,
+      "noise_rad": 0.018,
+      "push": 0.22,
+      "roughness": 0.016,
+      "terrain_seed": 112
+    },
+    {
+      "domain_seed": 123,
+      "entry_scale": 1.0,
+      "friction": 0.9,
+      "gain": 1.0,
+      "label": "Entry stance",
+      "mass": 1.0,
+      "noise_rad": 0.002,
+      "push": 0.0,
+      "roughness": 0.0,
+      "sensor_lag": 0,
+      "support_fraction": 0.0,
+      "terrain_seed": 113,
+      "transition_dv": 0.0
+    },
+    {
+      "domain_seed": 124,
+      "entry_scale": 0.0,
+      "friction": 0.8,
+      "gain": 0.98,
+      "label": "Sensor delay",
+      "mass": 1.02,
+      "noise_rad": 0.006,
+      "push": 0.0,
+      "roughness": 0.0,
+      "sensor_lag": 1,
+      "support_fraction": 0.0,
+      "terrain_seed": 114,
+      "transition_dv": 0.0
+    },
+    {
+      "domain_seed": 125,
+      "entry_scale": 0.12,
+      "friction": 0.72,
+      "gain": 0.96,
+      "label": "Support transfer",
+      "mass": 1.03,
+      "noise_rad": 0.004,
+      "push": 0.0,
+      "roughness": 0.0,
+      "sensor_lag": 0,
+      "support_fraction": 0.05,
+      "terrain_seed": 115,
+      "transition_dv": 0.055
+    }
+  ],
+  "version": "temple-24-practice-v1"
+}

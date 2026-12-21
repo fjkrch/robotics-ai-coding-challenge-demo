@@ -1,0 +1,9 @@
+{
+  "engine.py": "0d773fc79ea708936c9d489fb574dfb6983206769a74b69c8e4a1ad431ed2997",
+  "geometry-R1.npz": "41e32df2ba1d12397b64ba7c4aa54b95551238364a9fc509d636f9e83550e839",
+  "inputs.json": "40951c94ddf2670ee41d19e3f80f387433891e3dc9e2f04916132c79d210417c",
+  "kit/interface.json": "a97b4fad549b1798b6e5519eb0cb3501fcd7dd9c59347a33cbe63ca7f0e7efde",
+  "kit/practice.json": "8bcd7ceb99e5f123584433bcd02ec1480ba9488c194cdf737f249fd356e0fade",
+  "kit/reference-R1.json": "38f807ffa8f9d9b44dfb80076dfd79ff0f3da82c6094102830f587c2836ebdbe",
+  "v8_reference.py": "b12ddd22945724b94d7716f082749b2ab1f8c9e906d530fc68ec7c3610b56471"
+}

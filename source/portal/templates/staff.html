@@ -1,0 +1,314 @@
+{% if view == 'admin' %}
+{% if r=='R2' %}<div class="callout blue">Temple · {{ 'Released' if round_available else 'Awaiting release' }} · <a href="/settings?r=R2">Manage Round 2 access</a></div>{% endif %}
+<div class="admin-dashboard">
+  <div class="grid two health">
+    <section class="card row">
+      <div>
+        <h2><span class="metric">{{ machine_rows|length }}</span> {{ 'Team Workspace' if machine_rows|length == 1 else 'Team Workspaces' }}</h2>
+        <p>{{ 'View assignments and recent checks below.' if machine_rows else 'No workspaces assigned' }}</p>
+      </div>
+      <div class="badges">
+        {% if machine_rows %}
+        <div class="workspace-indicators" aria-hidden="true">
+          {% for workspace, health in workspace_health %}
+          <span class="{{ health }}" title="{{ workspace.id }}"></span>
+          {% endfor %}
+        </div>
+        {{ badge(reachable ~ ' of ' ~ machine_rows|length ~ ' reachable' if checked else 'Reachability pending', 'good' if reachable == machine_rows|length else 'warn') }}
+        {% endif %}
+      </div>
+    </section>
+    <section class="card row">
+      <div>
+        <h2><span class="metric">1</span> Evaluation Host</h2>
+        <p>AWS-E01 · MuJoCo evaluation and scoring</p>
+      </div>
+      {{ badge('Worker online' if checker else 'Worker unavailable', 'blue' if checker else 'bad') }}
+    </section>
+  </div>
+  {% if machine_rows %}
+  <details class="card">
+    <summary>Workspace assignments and health</summary>
+    <p class="muted">The organizer checks SSH access and GPU availability. Checks expire after 30 minutes. All times use Bangkok time.</p>
+    <div class="scroll" tabindex="0">
+      <table>
+        <thead><tr><th>Team</th><th>Workspace</th><th>SSH and GPU</th><th>Last check</th></tr></thead>
+        <tbody>
+          {% for workspace, health in workspace_health %}
+          <tr><td>{{ workspace.id }}</td><td>{{ workspace.machine }}</td>
+            <td>{{ badge('Ready','good') if health=='ready' else badge('Check failed','bad') if health=='unreachable' else badge('Check due','warn') }}</td>
+            <td>{{ ict(workspace.checked_at) }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  {% endif %}
+  <section class="card flush stats" aria-label="Submission totals">
+    {% for label, value, kind in [('Submissions Received', total, 'blue'), ('File Rejections', counts.rejected, 'bad'), ('Evaluations Complete', counts.scored, 'good'), ('Evaluating', counts.running, 'blue'), ('Queued', counts.queued, 'warn')] %}
+      <div><strong class="{{ kind }}">{{ value }}</strong><span>{{ label }}</span></div>
+    {% endfor %}
+  </section>
+  {% if rejected_selections %}
+  <section class="card stack" id="rejected-selections">
+    <h2>Rejected selections</h2>
+    <p>These entries cannot be ranked. Review each receipt. Exclusion preserves the files, receipt, attempt count and original selection. No other entry is substituted.</p>
+    {% for item in rejected_selections %}
+    <div class="callout warn"><a href="/result/{{ item.id }}?r={{ r }}">{{ item.id }}</a> · ONNX rejected</div>
+    {% if may_exclude %}
+    <form class="stack" method="post" action="/ops/exclude-rejected?r={{ r }}">
+      {{ stamp() }}<input type="hidden" name="id" value="{{ item.id }}">
+      <label>Reason for exclusion<input name="note" maxlength="600" required></label>
+      <label><input type="checkbox" name="confirm" value="{{ item.id }}" required> I reviewed the rejection for {{ item.id }}.</label>
+      <div class="actions"><button class="secondary">Exclude Rejected Selection</button></div>
+    </form>
+    {% else %}<p>Before the deadline, ask the team to select an eligible entry.</p>{% endif %}
+    {% endfor %}
+  </section>
+  {% endif %}
+  <div class="grid main-side">
+    <section class="card flush" id="review">
+      <div class="row pad">
+        <h2>Evaluation Queue</h2>
+        <span class="muted">Evidence approval is automatic after validation.</span>
+        <form class="filters" action="/admin" aria-label="Filter evaluations">
+          <label>Team
+            <select name="team">
+              <option value="all">All teams</option>
+              {% for team in team_rows %}<option value="{{ team.id }}"{% if team.id == teamfilter %} selected{% endif %}>{{ team.id }}</option>{% endfor %}
+            </select>
+          </label>
+          <label>Round
+            <select name="r">
+              {% for id, round in rounds.items() %}<option value="{{ id }}"{% if id == r %} selected{% endif %}>{{ round.name }}</option>{% endfor %}
+            </select>
+          </label>
+          <label>Status
+            <select name="state">
+              <option value="all">All statuses</option>
+              {% for id, state in statuses.items() %}<option value="{{ id }}"{% if id == filter_state %} selected{% endif %}>{{ state[0] }}</option>{% endfor %}
+            </select>
+          </label>
+          <button class="secondary small">Apply Filters</button>
+        </form>
+      </div>
+      <div class="scroll" tabindex="0">
+        <table>
+          <thead>
+            <tr>
+              <th><span class="queue-heading">Submission ID</span><span class="queue-heading-compact">Entry ID</span></th>
+              <th>Received (ICT)</th>
+              <th><span class="queue-heading">File Validation</span><span class="queue-heading-compact">File Check</span></th>
+              <th><span class="queue-heading">Evaluation Status</span><span class="queue-heading-compact">Status</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for entry in items %}
+            <tr>
+              <td><a href="/result/{{ entry.id }}?r={{ r }}">{{ entry.id }}</a>{% if entry.id in selected_ids %}<br>{{ badge('Selected','blue') }}{% endif %}</td>
+              <td>{{ ict(entry.ts) }}</td>
+              <td>
+                {% if entry.state == 'scored' %}{{ badge('Evaluated' if r=='R2' else 'Passed', 'good') }}
+                {% elif entry.state == 'rejected' %}{{ badge('ONNX rejected', 'bad') }}
+                {% elif entry.state == 'error' %}{{ badge('Unavailable') }}
+                {% else %}{{ badge('Pending', 'warn') }}{% endif %}
+              </td>
+              <td>
+                <div class="badges">{{ status(entry) }}{% if entry.generation %}{{ badge('Retry ' ~ entry.generation) }}{% endif %}</div>
+                {% if entry.approved %}<div class="queue-review muted">Evidence approved</div>
+                {% elif entry.state == 'scored' %}<div class="queue-review">{{ op('approve', 'Approve Evidence', entry.id) }}</div>{% endif %}
+              </td>
+            </tr>
+            {% else %}<tr><td colspan="4">No entries match the current round and filters.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="table-foot">Showing {{ items|length }} of {{ total }} submissions</div>
+    </section>
+    <aside class="card stack operations-card">
+      <section>
+        <div class="row">
+          <h2>Evaluator Incidents</h2>
+          {% if counts.error %}{{ badge(counts.error ~ (' failed run' if counts.error == 1 else ' failed runs'), 'bad') }}
+          {% else %}{{ badge('No failed runs', 'good') }}{% endif %}
+        </div>
+        <p>Retry an evaluation using its original files and conditions. The retry keeps the original receipt and uses no additional submission attempt.</p>
+        <form method="post" action="/ops/retry?r={{ r }}" class="stack">
+          {{ stamp() }}
+          <label>Submission ID<input name="id" list="retry-entries" value="{{ latest_incident }}" placeholder="T01-{{ r }}-01" required></label>
+          <datalist id="retry-entries">{% for entry in retry_entries %}<option value="{{ entry.id }}">{% endfor %}</datalist>
+          <label>Incident description<textarea name="note" rows="2" required></textarea></label>
+          <div class="badges">
+            <button class="secondary">Retry Evaluation</button>
+            <button class="secondary" formaction="/ops/incident?r={{ r }}">Record Incident</button>
+          </div>
+        </form>
+      </section>
+      <section id="publish">
+{% if r=='R1' %}
+        <div class="row">
+          <h2>Publish {{ rounds[r].name }} Results</h2>
+          {{ badge('Published' if conf.published else 'Pending review' if publication_block else 'Ready to publish', 'warn' if publication_block and not conf.published else 'good') }}
+        </div>
+        {% if not conf.published %}
+        <p>{{ publication_block or 'The selected entries are ready for publication. Enter all team IDs in rank order.' }}</p>
+        <form class="stack" method="post" action="/ops/publish?r={{ r }}">
+          {{ stamp() }}
+          {% if not publication_block %}<label>Team IDs in rank order<input required name="ordered_teams" placeholder="T01 T02 T03"></label>{% endif %}
+          <div class="badges">
+            <a class="primary" href="#review">Review Results</a>
+            <button class="secondary" {% if publication_block %}disabled{% endif %}>Publish Trial Results</button>
+          </div>
+        </form>
+        {% else %}<p>Published {{ ict(conf.published) }}</p>{% endif %}
+{% endif %}
+        {% if r == 'R2' %}
+<h2>Private review</h2>
+<h3>Technical Report discrepancies</h3>
+<p>Open the submission receipt to compare the report with the submitted work and flag a discrepancy. Review the evidence before confirming or clearing it. No points are deducted automatically.</p>
+{% for receipt,flag in report_flags.items() %}
+<p><a href="/result/{{ receipt }}?r=R2#report-review">{{ receipt }}</a> · {{ flag.label }}{% if receipt in selected_ids %} · Selected{% endif %}</p>
+{% else %}<p>No report flags recorded.</p>{% endfor %}
+<hr><h3>Live performance eligibility</h3>
+<p>Only organizers can see these decisions. Uploads and selection close on 18 December at 08:00 ICT. Contact each team directly at 09:00 ICT. The leaderboard shows only provisional technical scores. No eligibility notices are sent or posted.</p>
+<p>Approve the selected entry only after it finishes at least 18 of 24 runs (75%) and you have checked the venue requirements. Every approved team that meets this threshold can participate.</p>
+{% for item in team_checks %}
+<hr><div class="row"><strong>{{ item.team }}</strong>
+{% if item.id %}<a href="/result/{{ item.id }}?r=R2">{{ item.id }}</a>{% else %}<span>No selection</span>{% endif %}
+{{ badge('Eligible','good') if item.passed else badge('Pending','warn') if item.decision=='pending' and (not item.screen or item.screen.passed) else badge('Not eligible','bad') }}
+</div>
+<p>{{ (item.screen.completed|string ~ '/24 complete') if item.screen else 'No verified result' }} · {{ safety[item.decision] }}</p>
+{% endfor %}<hr>
+<p>At 13:00 ICT, enable live judging for approved teams. Judges award up to 15 points for the live performance. Confirm the two highest technical scores among eligible teams before releasing judging. Add the technical score out of 100 to live artistry out of 15 for the final result.</p>
+<div class="actions">{% if conf.judge_release %}{{ badge('Judging enabled','good') }}{% elif live_open %}{{ op('judge-release','Enable Live Judging') }}{% else %}{{ badge('Opens 18 Dec at 13:00 ICT') }}{% endif %}</div>
+{% for review in live_reviews %}<p><strong>{{ review.team }} · {{ review.judge }}</strong><br>Flow {{ review.flow }}/5 · Rhythm {{ review.rhythm }}/5 · Transitions {{ review.transitions }}/5<br>Artistry total · {{ review.flow + review.rhythm + review.transitions }}/15</p>{% endfor %}
+
+
+          <form class="stack" method="post" action="/ops/safety?r=R2">
+            {{ stamp() }}
+            <label>Team ID<select name="team" required><option value="">Choose a finalist</option>{% for item in team_checks %}<option value="{{ item.team }}">{{ item.team }} · {{ item.id or 'No selection' }}</option>{% endfor %}</select></label>
+            <label>Organizer decision<select name="status">{% for key, label in safety.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+            <label>Reason<textarea required name="note" rows="2"></textarea></label>
+            <button class="secondary">Record Decision</button>
+          </form>
+        {% endif %}
+      </section>
+    </aside>
+  </div>
+  <div class="grid two below">
+    <section class="card">
+      <h2>Technical Handover Checklist</h2>
+      <p>15 December 2026 · Target robot: Unitree G1 EDU 23-DoF.</p>
+      {% for key, label in checklist.items() %}
+      <details>
+        <summary>{{ label }} {{ badge('Pending confirmation', 'warn') }}</summary>
+        {% if checks[key] %}<p>{{ checks[key] }}</p>{% endif %}
+        <form class="stack" method="post" action="/ops/check?r={{ r }}">
+          {{ stamp() }}<input type="hidden" name="item" value="{{ key }}">
+          <label>Internal note<textarea required name="note"></textarea></label>
+          <button class="secondary small">Save Note</button>
+        </form>
+      </details>
+      {% endfor %}
+{% if r=='R1' %}
+      <p>Internal BBL weights for organizer reference.</p>
+      <dl class="scoring-weights">{% for key, weight in weights.items() %}<div><dt>{{ metrics.get(key, 'Physical performance' if key == 'hardware' else key|capitalize) }}</dt><dd>{{ weight }}</dd></div>{% endfor %}</dl>
+{% else %}<p>Organizers contact teams directly at 09:00 ICT on 18 December. There is no Round 2 release time on the portal.</p>{% endif %}
+    </section>
+    <section class="card" id="incidents">
+      <h2>Activity and Incident Log</h2>
+      {% for event in acts %}
+      <div class="audit">
+        <strong>{{ event.event|replace('_', ' ')|capitalize }}{% if event.target %} · {{ event.target }}{% endif %}</strong>
+        <div>{{ ict(event.ts) }} · {{ event.actor }}</div>
+        {% if event.detail %}<div>{{ event.detail }}</div>{% endif %}
+      </div>
+      {% else %}<p>No activity has been recorded.</p>{% endfor %}
+    </section>
+  </div>
+</div>
+{% elif view == 'settings' %}
+  {{ tabs('/settings') }}
+  {% if r == 'R2' %}
+  <section class="card accent">
+    <div class="row"><h2>Round 2 · Temple</h2>
+      {{ badge('Released' if round_available else 'Scheduled' if round_authorized else 'Locked', 'good' if round_available else 'warn') }}
+    </div>
+    <p>Only an organizer can release the final kit and enable submissions. A scheduled start still applies. The deadline and result approvals stay separate.</p>
+    <div class="actions">
+      {% if waiting_for_finalists and not round_authorized %}
+      <p>Publish Round 1 results and verify the four finalists before releasing Round 2.</p>
+      {% elif not conf.published %}
+      <form method="post" action="/ops/{{ 'lock-final' if round_authorized else 'authorize-final' }}?r=R2">
+        {{ stamp() }}<button class="primary">{{ 'Lock Round 2' if round_authorized else 'Release Round 2' }}</button>
+      </form>
+      {% endif %}
+      <a class="secondary" href="/starter-kit.zip?r=R2">Preview Temple Kit</a>
+    </div>
+    <p class="muted">Locking stops new downloads, entries and selections. It preserves receipts and cannot recall files already downloaded.</p>
+  </section>
+  {% endif %}
+  <div class="grid two">
+    <section class="card">
+      <h2>Trial Round Settings</h2>
+      <p>Confirmed deadline: {{ ict(rounds[r].deadline) }}.</p>
+      <form method="post" action="/ops/round?r={{ r }}" class="stack">
+        {{ stamp() }}
+        <label>Submission attempts per team<input type="number" name="quota" min="1" max="20" value="{{ conf.quota }}" required></label>
+        <label>Trial opening time (ISO 8601)<input name="start" value="{{ conf.start or '' }}" placeholder="2026-12-11T19:00:00+07:00"></label>
+{% if r=='R1' %}        <label>Evidence release time (ISO 8601)<input name="release_at" value="{{ conf.release_at or '' }}" placeholder="2026-12-16T12:30:00+07:00"></label>{% endif %}
+        <button class="primary">Save Round Settings</button>
+      </form>
+      <hr>
+      <form method="post" action="/ops/clock?r={{ r }}" class="stack">
+        {{ stamp() }}
+        <label>Trial clock (leave blank to use server time)<input name="time" placeholder="2026-12-16T12:00:00+07:00"></label>
+        <button class="secondary">Set Trial Clock</button>
+      </form>
+    </section>
+    <section class="card">
+      <h2>Teams and Workspaces</h2>
+      {% for team in team_rows %}
+      <details>
+        <summary>{{ team.id }} · {{ team.machine or 'Awaiting assignment' }}</summary>
+        <form method="post" action="/ops/team?r={{ r }}" class="stack">
+          {{ stamp() }}<input type="hidden" name="team" value="{{ team.id }}">
+          <label>Team name<input required name="name" value="{{ team.name }}"></label>
+          <label>Workspace<input name="machine" value="{{ team.machine or '' }}"></label>
+          <label>Connection instructions<textarea name="connection">{{ team_connection(team.connection) or '' }}</textarea></label>
+          <p>Share credentials separately through the approved access channel.</p>
+          <button class="secondary">Save Team Settings</button>
+        </form>
+      </details>
+      {% endfor %}
+    </section>
+  </div>
+{% else %}
+  <section class="card">
+<div class="row"><h2>Live artistry · 15 points</h2>{{ badge('Open' if released else 'Awaiting organizer', 'neutral') }}</div>
+<p>Judge the whole performance. Choose one whole mark from 0 to 5 for each criterion. Treat planned holds as part of the dance. Compare timing with the Temple reference.</p>
+<details><summary>Scoring rubric</summary><div class="scroll" tabindex="0"><table>
+<thead><tr><th>Mark</th><th>Flow</th><th>Rhythm</th><th>Transitions</th></tr></thead>
+<tbody><tr><th scope="row">5</th><td>Movement stays smooth and connected between planned holds.</td><td>Steps, arm gestures and holds match the reference throughout.</td><td>The robot shifts weight, lifts and places its feet, and settles into each pose without correction.</td></tr><tr><th scope="row">4</th><td>A brief tremor appears, but the movement continues without a break.</td><td>One step or gesture is early or late. The next action is on time.</td><td>All changes reach the intended pose. One shift needs a small adjustment.</td></tr><tr><th scope="row">3</th><td>Most sequences flow. A few abrupt pauses interrupt otherwise connected movement.</td><td>Most movements are on time. The robot drifts out of time more than once but catches up.</td><td>Most changes reach the intended pose. Several need a visible correction to settle.</td></tr><tr><th scope="row">2</th><td>Short sequences flow, but repeated jolts or stops break up longer passages.</td><td>Short sequences match the timing. Most steps or gestures start too early or too late.</td><td>Some changes are controlled. Repeated slips, extra steps or missed lifts disrupt the sequence.</td></tr><tr><th scope="row">1</th><td>Only isolated pairs of movements connect. The robot stops between most actions.</td><td>Only isolated actions are on time. No sequence follows the reference timing.</td><td>An occasional change settles into the intended pose. Most changes remain incomplete.</td></tr><tr><th scope="row">0</th><td>Every movement is isolated. No two actions connect smoothly.</td><td>No visible action matches the reference timing.</td><td>No change of pose reaches a controlled finish.</td></tr></tbody></table></div></details>
+
+  </section>
+  <div class="grid two below">
+    {% for code, entry in entries %}
+    <section class="card">
+<h2>{{ entry.team }} · {{ code }}</h2>
+      {% if entry.flow is not none %}{{ badge('Review submitted', 'good') }}
+      {% elif not published %}
+      <form class="stack" method="post" action="/judge/{{ code }}">
+        {{ stamp() }}
+        <div class="grid three">
+          {% for key, label in [('flow','Flow'),('rhythm','Rhythm'),('transitions','Transitions')] %}
+          <label>{{ label }}<input type="number" name="{{ key }}" min="0" max="5" required></label>
+          {% endfor %}
+        </div>
+        <button class="primary">Submit Review</button>
+      </form>
+      {% endif %}
+    </section>
+{% else %}<div class="callout neutral">No live entries available yet.</div>{% endfor %}
+  </div>
+{% endif %}

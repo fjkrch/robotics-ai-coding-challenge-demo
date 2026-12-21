@@ -1,0 +1,11 @@
+**/__pycache__/
+**/.pytest_cache/
+**/.venv/
+**/*.pyc
+source/build/
+source/assets/
+source/state/
+source/research/
+*.sqlite*
+*.pem
+.env

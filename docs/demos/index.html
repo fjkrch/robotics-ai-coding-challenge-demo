@@ -23,7 +23,8 @@ a{color:#75ebce}footer{border-top:1px solid #345064;padding:1rem 0;font-size:.9e
 <main>
 <small>Robotics AI Coding Challenge &nbsp; / &nbsp; Round 1</small>
 <h1>From the dancer to the Unitree G1</h1>
-<p>Watch the physical G1 first, then compare the simulation and six side-by-side evaluation runs.</p>
+<p>Compare the physical G1 with the dancer, then inspect a simulation and six evaluation runs.</p>
+<p><a href="../portal/">Try the portal mockup</a> &nbsp; · &nbsp; <a href="https://github.com/fjkrch/robotics-ai-coding-challenge-demo/tree/main/source">Competition source code</a></p>
 <nav aria-label="Choose a film">
 <button type="button" aria-pressed="true">01 &nbsp; Physical G1 &nbsp; 14.4 s</button>
 <button type="button" aria-pressed="false">02 &nbsp; Simulation &nbsp; 22.4 s</button>
@@ -51,7 +52,7 @@ function choose(index,play){
 items.forEach((item,i)=>item.addEventListener("click",()=>choose(i,true)));
 player.addEventListener("ended",()=>{if(!reduced)choose((current+1)%films.length,true)});
 player.muted=true;
-choose(location.hash==="#evaluation" ? 2 : 0,!reduced);
+choose(location.hash==="#evaluation" ? 2 : location.hash==="#simulation" ? 1 : 0,!reduced);
 </script>
 </body>
 </html>

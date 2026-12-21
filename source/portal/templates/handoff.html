@@ -1,0 +1,48 @@
+<div class="stack handoff-guide">
+  <section class="card" aria-label="Motion preparation">{% include 'motion_tools.html' %}</section>
+  <section class="card accent" aria-labelledby="handoff-start">
+    <h2 id="handoff-start">Access and practice files</h2>
+<p>GVHMR estimates human motion. GMR maps it to G1 joints. Use the team credentials provided by the organizers. The Street kit is installed at <code>~/humanoid-dance-bootstrap/kit</code>. Finalists can use the Temple kit at <code>/opt/g1-round2/kit</code> from 17:00 ICT on 16 December 2026.</p>
+    <p>The organizers will email your VM hostname, SSH username, connection instructions, and SSH key.</p>
+    <div class="actions">
+      <a class="secondary" href="{{ url_for('contestant_manual',r=r) }}">Open the Step-by-Step Manual</a>
+      {% if round_available %}<a class="primary" href="{{ url_for('download_kit', r=r) if g.u else url_for('login') }}">{{ 'Download Starter Kit' if g.u else 'Sign in for the Starter Kit' }}</a>{% else %}<span>Round 2 is awaiting release.</span>{% endif %}
+{% if r=='R2' and g.u and round_available %}<a class="secondary" href="/kit/round-2-handoff.pdf?r=R2">Round 2 Handoff (PDF)</a>{% endif %}
+    </div>
+    <p>At the root of the Starter Kit archive, <code>runner.py</code> is the MuJoCo evaluator, <code>test_submission.sh</code> runs a practice evaluation, and <code>practice.json</code> contains the baseline and randomized practice conditions. Each ZIP contains one reference, <code>reference-R1.json</code> for Street or <code>reference-R2.json</code> for Temple. The organizer releases Round 2 separately. Read <code>interface.json</code> for the trial ONNX contract.</p>
+  </section>
+
+  <section class="card" aria-labelledby="handoff-test">
+    <h2 id="handoff-test">Run your first practice test</h2>
+    <p>In the unpacked kit, run the commands below. For a fresh installation only, run <code>bash setup.sh</code> once before proceeding.</p>
+    {% include 'practice_commands.html' %}
+    <p>Open <code>{{ '$WORK/practice-r2' if r=='R2' else 'practice-r1' }}/score.json</code> for local diagnostics. Open <code>replay.mp4</code> in the same folder to watch the baseline standing run.</p>
+  </section>
+
+  <section class="card" aria-labelledby="handoff-submit">
+    <h2 id="handoff-submit">Submit an entry</h2>
+    <ol>
+      <li>Sign in, open <strong>Submit an Entry</strong>, and choose the round.</li>
+      <li>Attach your source code and exactly one self-contained <code>.onnx</code> policy. For the trial, the limits are 16 MiB for source and 100 MB for ONNX. Check <code>submission.json</code> for the accepted source extensions.</li>
+      <li>Confirm the attempt, select <strong>Submit Entry</strong>, and wait for the receipt. Save the submission ID and file hashes. Use <strong>Submissions and Results</strong> to track the entry and select the attempt for judging while trial selection is open.</li>
+    </ol>
+<p>Every Round 2 attempt must include a Technical Report PDF up to 3 MiB. Upload and select your entry before 08:00 ICT on 18 December.</p>
+  </section>
+
+  <section class="card" aria-labelledby="handoff-scoring">
+<h2 id="handoff-scoring">Practice and the live final</h2>
+<p>Local scores and replays are practice diagnostics. The organizers use separate conditions. On 18 December, organizers will contact teams directly at 09:00 ICT. The Round 2 leaderboard shows provisional simulation scores only.</p>
+  </section>
+
+  <section class="card" aria-labelledby="handoff-schedule">
+    <h2 id="handoff-schedule">Competition schedule and technical handover</h2>
+    <ul>
+      <li><strong>15 December 2026</strong> · Technical handover</li>
+      <li><strong>{{ ict(rounds.R1.deadline) }}</strong> · Preliminary submission deadline</li>
+      <li><strong>{{ ict(rounds.R2.deadline) }}</strong> · Final submission deadline</li>
+<li><strong>18 December 2026, 09:00 ICT</strong> · Organizers contact teams directly.</li><li><strong>18 December 2026, 13:00 ICT</strong> · Live G1 session.</li>
+    </ul>
+<p>To join the live G1 session, your selected entry must finish at least 18 of 24 portal runs (75%) and receive organizer approval. A higher-scoring team can miss the live final if it fails the safety check. The six environments cover a baseline, two randomized surfaces, an offset starting posture, delayed sensors and a change in support. The safety score is private. It never appears on the leaderboard or contributes to the technical score or live judging.</p><p>Among teams that pass the screening requirement and receive organizer approval, the top two by Round 2 technical score qualify for the live G1 session at 13:00 ICT on 18 December. The final total adds up to 100 technical points and 15 live artistry points. Judges assess flow, rhythm and transitions, each from 0 to 5, for a total of 15 points. The Technical Report remains mandatory for every submission. Organizers review discrepancies between the report and the submitted work. A confirmed discrepancy may affect the final result. There is no automatic point deduction.</p>
+    <p>You may use prepared code, models and motions, your own or cloud GPUs, and AI tools. Follow applicable licenses and the organizer’s attribution instructions. <a href="{{ url_for('rules') }}#faq">Read the full participant FAQ after signing in</a>.</p>
+  </section>
+</div>

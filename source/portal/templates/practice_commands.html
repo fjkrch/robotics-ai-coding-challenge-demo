@@ -1,0 +1,24 @@
+{% if r=='R2' %}
+<p>On the finalist VM use a fresh output folder per run. The example verifies the format and may fall. Back up your work outside temporary NVMe storage.</p>
+<pre><code>cd /opt/g1-round2/kit
+unset PYTHONPATH
+WORK=$(mktemp -d /opt/dlami/nvme/temple.XXXXXXXX)
+echo "$WORK"
+.venv/bin/python runner.py features
+bash export_onnx.sh --onnx "$WORK/example.onnx"
+MODEL="$WORK/example.onnx"
+.venv/bin/python runner.py validate --onnx "$MODEL"
+bash test_submission.sh --onnx "$MODEL" --out "$WORK/practice-r2"</code></pre>
+<p>Read <code>$WORK/practice-r2/score.json</code> for local diagnostics. Set MODEL to the absolute path of your own file and choose a fresh output folder for each test. Practice does not consume an attempt.</p>
+{% else %}
+<p>Trial interface · ONNX opset 18 · 80 observations · 23 raw actions · {{ rounds[r].duration }} s dance clock. Both rounds verify contact friction before practice scoring. Check the joint order and scales in <code>interface.json</code>.</p>
+<p>Keep your work in <code>~/dance-work</code>. The example is generated locally and may fall. Use a fresh results directory for every run.</p>
+<pre><code>unset PYTHONPATH
+mkdir -p ~/dance-work
+.venv/bin/python runner.py features
+bash export_onnx.sh --onnx ~/dance-work/example.onnx
+MODEL="$HOME/dance-work/example.onnx"
+.venv/bin/python runner.py validate --onnx "$MODEL"
+bash test_submission.sh --onnx "$MODEL" --out practice-{{ r|lower }}</code></pre>
+<p>For your own run, set <code>MODEL="$HOME/dance-work/{{ 'temple' if r=='R2' else 'policy' }}.onnx"</code>, repeat validation and choose a new folder such as <code>--out practice-{{ r|lower }}-02</code>. Practice does not use a submission attempt.</p>
+{% endif %}

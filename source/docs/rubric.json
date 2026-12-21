@@ -1,0 +1,38 @@
+[
+  [
+    "5",
+    "Movement stays smooth and connected between planned holds.",
+    "Steps, arm gestures and holds match the reference throughout.",
+    "The robot shifts weight, lifts and places its feet, and settles into each pose without correction."
+  ],
+  [
+    "4",
+    "A brief tremor appears, but the movement continues without a break.",
+    "One step or gesture is early or late. The next action is on time.",
+    "All changes reach the intended pose. One shift needs a small adjustment."
+  ],
+  [
+    "3",
+    "Most sequences flow. A few abrupt pauses interrupt otherwise connected movement.",
+    "Most movements are on time. The robot drifts out of time more than once but catches up.",
+    "Most changes reach the intended pose. Several need a visible correction to settle."
+  ],
+  [
+    "2",
+    "Short sequences flow, but repeated jolts or stops break up longer passages.",
+    "Short sequences match the timing. Most steps or gestures start too early or too late.",
+    "Some changes are controlled. Repeated slips, extra steps or missed lifts disrupt the sequence."
+  ],
+  [
+    "1",
+    "Only isolated pairs of movements connect. The robot stops between most actions.",
+    "Only isolated actions are on time. No sequence follows the reference timing.",
+    "An occasional change settles into the intended pose. Most changes remain incomplete."
+  ],
+  [
+    "0",
+    "Every movement is isolated. No two actions connect smoothly.",
+    "No visible action matches the reference timing.",
+    "No change of pose reaches a controlled finish."
+  ]
+]
